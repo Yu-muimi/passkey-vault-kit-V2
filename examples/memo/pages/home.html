@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: MIT
+  Copyright (c) 2026 Yu-muimi
+  passkey-vault-kit-V2 — https://github.com/Yu-muimi （ライセンスの全文は LICENSE）
+-->
+<html lang="ja">
+<head>
+  <!-- developed by Yu-muimi (https://github.com/Yu-muimi) -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0b0f">
+  <title>メモ帳</title>
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png">
+  <!-- 部品の見た目（ボタン・ダイアログ・アカウント画面）をそのまま使う -->
+  <link rel="stylesheet" href="/vendor/fontawesome/css/fontawesome.min.css?v=7.3.1">
+  <link rel="stylesheet" href="/vendor/fontawesome/css/solid.min.css?v=7.3.1">
+  <link rel="stylesheet" href="/css/app.css?v=3">
+  <link rel="stylesheet" href="/css/home.css?v=4">
+  <!-- このアプリだけの見た目 -->
+  <link rel="stylesheet" href="/static/memo.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <span class="brand"><img src="/icons/icon-96.png" alt="" width="30" height="30"><b>メモ帳</b></span>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-menu" type="button" aria-label="メニュー" title="メニュー"><i data-i="more"></i></button>
+    </div>
+  </header>
+  <main class="memo-main">
+    <h1 class="memo-title">自分だけのメモ</h1>
+    <form class="memo-form" id="memo-form">
+      <input class="field" id="memo-text" type="text" maxlength="1000" placeholder="メモを書く" autocomplete="off" aria-label="メモ">
+      <button class="btn primary" type="submit"><i data-i="plus"></i><span>追加</span></button>
+    </form>
+    <ul class="memo-list" id="memo-list"></ul>
+  </main>
+  <footer class="credit">developed by Yu-muimi</footer>
+  <script src="/js/common.js?v=3"></script>
+  <script src="/static/memo.js?v=1"></script>
+</body>
+</html>

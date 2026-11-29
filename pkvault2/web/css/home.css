@@ -1,0 +1,87 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Yu-muimi
+ * passkey-vault-kit-V2 — https://github.com/Yu-muimi （ライセンスの全文は LICENSE）
+ */
+/* ログイン後の画面と管理画面
+   developed by Yu-muimi (https://github.com/Yu-muimi) */
+.top {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: calc(60px + var(--safe-t));
+  padding: var(--safe-t) max(16px, calc((100vw - 1040px) / 2 + 16px)) 0;
+  padding-left: max(16px, var(--safe-l), calc((100vw - 1040px) / 2 + 16px));
+  padding-right: max(10px, var(--safe-r), calc((100vw - 1040px) / 2 + 10px));
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.top-actions { display: flex; align-items: center; gap: 2px; }
+a.brand:hover b { color: var(--accent-hi); }
+
+/* ログイン完了 */
+.done-body {
+  min-height: 100dvh; display: flex; flex-direction: column;
+  background: var(--bg);
+}
+.done {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: 24px 20px calc(60px + var(--safe-b));
+}
+.done-mark {
+  width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent); font-size: 38px;
+  animation: rise .3s var(--ease);
+}
+.done h1 { margin: 22px 0 8px; font-size: 30px; font-weight: 800; letter-spacing: .01em; }
+.done p { margin: 0; color: var(--muted); font-size: 14px; }
+.done .badge { vertical-align: 2px; margin-left: 6px; }
+
+/* 管理画面 */
+.admin-main { max-width: 1040px; margin: 0 auto; padding: 18px 16px calc(48px + var(--safe-b)); }
+.admin-head { margin: 10px 0 20px; }
+.admin-head h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: .01em; line-height: 1.2; }
+.admin-head p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; min-height: 1.4em; }
+.user-ico.banned { color: var(--danger); background: var(--danger-soft); }
+.badge.danger { background: var(--danger-soft); color: var(--danger); }
+@media (max-width: 520px) {
+  .admin-head h1, .done h1 { font-size: 24px; }
+}
+
+/* アカウント（ダイアログ） */
+.acct { display: flex; flex-direction: column; gap: 18px; }
+.acct-sec { display: flex; flex-direction: column; gap: 10px; }
+.acct-sec + .acct-sec { padding-top: 16px; border-top: 1px solid var(--line); }
+.acct-h { margin: 0; font-size: 13px; font-weight: 700; color: var(--text-2); letter-spacing: .04em; }
+.acct-me { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; }
+.acct-uid { color: var(--text-2); letter-spacing: .06em; }
+.acct-note { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+.acct .seg { align-self: flex-start; }
+.acct-sec > .btn { align-self: flex-start; }
+.acct .pk-add { margin-top: 0; }
+
+.acct-idline { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.badge.warn { background: rgba(242, 160, 61, .14); color: var(--amber); }
+.btn.danger-text { color: var(--danger); }
+.btn.danger-text:hover { border-color: rgba(240, 88, 79, .5); }
+
+/* ユーザーIDと復旧コードを控える（ダイアログ） */
+.rk { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.rk-lead { margin: 0; font-size: 13px; color: var(--text-2); line-height: 1.75; }
+.rk-lead b { color: var(--text); }
+.rk-row { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--bg-2); }
+.rk-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+.rk-val { font: 600 15px/1.5 var(--mono); letter-spacing: .06em; word-break: break-all; user-select: all; }
+.rk-tools { display: flex; gap: 8px; }
+.rk-btn, .rk-done { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-sm); font-weight: 600; cursor: pointer; }
+.rk-btn { flex: 1; height: 36px; border: 1px solid var(--line-2); background: transparent; color: var(--text-2); font-size: 13px; }
+.rk-btn:hover { background: var(--surface-2); color: var(--text); }
+.rk-input { height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--bg-2); color: var(--text); font: 600 16px var(--mono); letter-spacing: .2em; text-align: center; text-transform: uppercase; }
+.rk-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.rk-msg { margin: 0; font-size: 13px; color: var(--text-2); text-align: center; }
+.rk-msg.bad { color: var(--danger); }
+.rk-done { height: 44px; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 14px; }
+.rk-done:disabled { opacity: .4; cursor: not-allowed; }
+.rk-skip { appearance: none; background: none; border: 0; color: var(--dim); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* 作った人（控えめに） */
+.credit { padding: 18px 16px calc(18px + var(--safe-b)); text-align: center; font-size: 11px; letter-spacing: .04em; color: var(--dim); opacity: .7; user-select: none; }

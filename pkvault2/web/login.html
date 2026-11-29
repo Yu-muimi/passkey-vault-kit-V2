@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: MIT
+  Copyright (c) 2026 Yu-muimi
+  passkey-vault-kit-V2 — https://github.com/Yu-muimi （ライセンスの全文は LICENSE）
+-->
+<html lang="ja">
+<head>
+  <!-- developed by Yu-muimi (https://github.com/Yu-muimi) -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a0b0f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>ログイン</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/vendor/fontawesome/css/fontawesome.min.css?v=7.3.1">
+  <link rel="stylesheet" href="/vendor/fontawesome/css/solid.min.css?v=7.3.1">
+  <link rel="stylesheet" href="/css/login.css?v=4">
+</head>
+<body class="login-body">
+  <!-- test -->
+  <main class="login" id="login" aria-busy="true">
+    <img class="login-icon" src="/icons/icon-192.png" alt="" width="56" height="56">
+    <div class="brand"><span class="dot"></span><span id="app-name">Passkey Vault Kit</span></div>
+    <p class="sub" id="login-sub">パスキーでログインします</p>
+
+    <!-- ログイン -->
+    <div class="panel" id="panel-signin" hidden>
+      <button class="primary" id="signin" type="button"><i data-i="finger"></i><span>パスキーでログイン</span></button>
+      <button class="ghost" id="signin-qr" type="button"><i data-i="qr"></i><span>スマホのパスキーを使う（QR）</span></button>
+      <div class="links">
+        <button class="link" id="to-register" type="button" hidden>新規登録</button>
+        <button class="link" id="to-recover" type="button">パスキーをなくしたとき</button>
+      </div>
+    </div>
+
+    <!-- 新規登録 -->
+    <div class="panel" id="panel-register" hidden>
+      <label class="label" for="reg-name">ユーザー名</label>
+      <input class="field" id="reg-name" type="text" placeholder="表示する名前" autocomplete="nickname" spellcheck="false" maxlength="20">
+      <p class="hint">20文字まで。ほかの人と同じでもかまいません。ユーザーIDは自動で付きます。</p>
+      <button class="primary" id="reg-go" type="button"><i data-i="key"></i><span>パスキーを作る</span></button>
+      <div class="links"><button class="link" data-back type="button">ログインに戻る</button></div>
+    </div>
+
+    <!-- はじめての設定 -->
+    <div class="panel" id="panel-setup" hidden>
+      <p class="hint center">はじめての設定です。サーバーの <code>setup-code.txt</code> に書かれた初期設定コードとユーザー名を入れて、この端末にパスキーを作ります。登録した人が管理者になります。</p>
+      <input class="field code" id="setup-code" type="text" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" aria-label="初期設定コード">
+      <input class="field" id="setup-name" type="text" placeholder="ユーザー名" autocomplete="nickname" spellcheck="false" maxlength="20" aria-label="ユーザー名">
+      <button class="primary" id="setup-go" type="button"><i data-i="key"></i><span>パスキーを作る</span></button>
+    </div>
+
+    <!-- 復旧（ユーザーID＋復旧コード） -->
+    <div class="panel" id="panel-recover" hidden>
+      <p class="hint center">登録のときに控えたユーザーIDと復旧コードを入れると、新しいパスキーを作り直せます。</p>
+      <input class="field code" id="rec-id" type="text" placeholder="ユーザーID" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="20" aria-label="ユーザーID">
+      <input class="field code" id="rec-code" type="text" placeholder="復旧コード" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-label="復旧コード">
+      <button class="primary" id="rec-go" type="button"><i data-i="lifebuoy"></i><span>確かめる</span></button>
+      <div class="links"><button class="link" data-back type="button">ログインに戻る</button></div>
+    </div>
+
+    <!-- 復旧モード：新しいパスキーを作る -->
+    <div class="panel" id="panel-recover-finish" hidden>
+      <p class="hint center" id="rec-finish-text">確かめました。15分以内に、この端末に新しいパスキーを作ってください。ほかの端末はすべてログアウトします。</p>
+      <button class="primary" id="rec-finish" type="button"><i data-i="key"></i><span>新しいパスキーを作る</span></button>
+      <div class="links"><button class="link" id="rec-cancel" type="button">やめる</button></div>
+    </div>
+
+    <!-- ユーザーIDと復旧コードを控える -->
+    <div class="panel" id="panel-keep" hidden></div>
+
+    <div class="panel" id="panel-unavailable" hidden>
+      <p class="err"><i data-i="alert"></i> この場所ではパスキーを使えません。<b id="addr"></b> で開いてください。</p>
+    </div>
+
+    <p class="err" id="login-error" role="alert" hidden></p>
+  </main>
+  <!-- developed by Yu-muimi (https://github.com/Yu-muimi) -->
+  <footer class="credit">developed by Yu-muimi</footer>
+  <script src="/js/common.js?v=3"></script>
+  <script src="/js/login.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: MIT
+  Copyright (c) 2026 Yu-muimi
+  passkey-vault-kit-V2 — https://github.com/Yu-muimi （ライセンスの全文は LICENSE）
+-->
+<html lang="ja">
+<head>
+  <!-- developed by Yu-muimi (https://github.com/Yu-muimi) -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0b0f">
+  <meta name="robots" content="noindex">
+  <title>管理画面</title>
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png">
+  <link rel="stylesheet" href="/vendor/fontawesome/css/fontawesome.min.css?v=7.3.1">
+  <link rel="stylesheet" href="/vendor/fontawesome/css/solid.min.css?v=7.3.1">
+  <link rel="stylesheet" href="/css/app.css?v=3">
+  <link rel="stylesheet" href="/css/home.css?v=4">
+</head>
+<body>
+  <!-- test -->
+  <header class="top">
+    <a class="brand" href="/"><img src="/icons/icon-96.png" alt="" width="30" height="30"><b>Passkey Vault Kit</b></a>
+    <div class="top-actions">
+      <a class="btn quiet sm" href="/"><i data-i="back"></i><span>戻る</span></a>
+    </div>
+  </header>
+  <main class="admin-main">
+    <section class="admin-head">
+      <h1>管理画面</h1>
+      <p class="num" id="count"></p>
+    </section>
+    <ul class="pk-list" id="users"></ul>
+    <p class="note">利用停止にすると、その人のすべての端末のログインが切れ、ログインできなくなります。削除すると、パスキーもすべて消えて元に戻せません。管理者は止めることも消すこともできません。</p>
+  </main>
+  <!-- developed by Yu-muimi (https://github.com/Yu-muimi) -->
+  <footer class="credit">developed by Yu-muimi</footer>
+  <script src="/js/common.js?v=3"></script>
+  <script src="/js/admin.js?v=3"></script>
+</body>
+</html>
