@@ -24,6 +24,7 @@ developed by Yu-muimi (https://github.com/Yu-muimi)
   - 管理者がまだいなければ、data/setup-code.txt に初期設定コードを書く。これで登録した人が管理者になる
 """
 import hashlib
+import os
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -70,6 +71,10 @@ class PasskeyKit:
         c = self.config
         self.data_dir = Path(c.data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
+        try:  # data フォルダーは持ち主だけが開ける（700）。DB の作業用のファイル（-wal・-shm）もこれで守られる（Windows では効かない）
+            os.chmod(self.data_dir, 0o700)
+        except OSError:
+            pass
         self.db_path = self.data_dir / c.db_name
         if not app.secret_key:
             app.secret_key = store.load_secret(self.data_dir)

@@ -528,6 +528,7 @@
       const rec = el('section', { class: 'acct-sec' });
       rec.appendChild(el('h3', { class: 'acct-h', text: '復旧コード' }));
       rec.appendChild(el('p', { class: 'acct-note', text: `パスキーをすべてなくしたとき、ユーザーIDと復旧コードで取り戻せます。${acct.recovery_created ? `今のコードは ${fmtDate(acct.recovery_created)} に作りました。` : ''}なくしたときは作り直してください（前のコードは使えなくなります）。` }));
+      if (!acct.recovery_created) rec.appendChild(el('p', { class: 'acct-warn', text: '今は使える復旧コードがありません。下のボタンから作り直してください。' }));
       const regen = el('button', { class: 'btn ghost', type: 'button' }, icon('reload') + '<span>復旧コードを作り直す</span>');
       regen.addEventListener('click', async () => {
         const ok = await confirmDlg('復旧コードを作り直しますか？', '前の復旧コードは使えなくなります。新しいコードは1回だけ表示されます。', { ok: '作り直す' });

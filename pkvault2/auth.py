@@ -760,7 +760,11 @@ def recovery_passkey_finish():
 @guard()
 def account():
     u = user_row(g.user["id"])
-    return jsonify(name=u["name"], user_id=ids.user_code(u), admin=bool(u["is_admin"]), session_days=days_of(u),
+    code = ids.user_code(u, db())
+    if code != ids.user_code(u):  # 付け直したとき（secret.key を作り直したあとなど）
+        db().commit()
+        u = user_row(g.user["id"])
+    return jsonify(name=u["name"], user_id=code, admin=bool(u["is_admin"]), session_days=days_of(u),
                    session_choices=list(cfg().session_choices), recovery_created=u["recovery_created"],
                    created=u["created"], name_max=cfg().name_max, withdraw_days=cfg().withdraw_days)
 
@@ -872,7 +876,7 @@ def regen_recovery():
     ids.put_recovery(db(), g.user["id"], auth, now_text())
     log("recovery:regen", g.user["id"])
     db().commit()
-    return jsonify(ok=True, user_id=ids.user_code(user_row(g.user["id"])))
+    return jsonify(ok=True, user_id=ids.user_code(user_row(g.user["id"]), db()))
 
 
 # ---------------------------------------------------------------- 自分のパスキー
@@ -1008,8 +1012,9 @@ def admin_users():
     users = []
     for r in rows:
         d = {k: r[k] for k in r.keys() if k != "uid_enc"}
-        d["user_id"] = ids.user_code(r)
+        d["user_id"] = ids.user_code(r, db())
         users.append(d)
+    db().commit()  # 読めないユーザーIDを付け直したときのため
     return jsonify(users=users, me=g.user["id"])
 
 

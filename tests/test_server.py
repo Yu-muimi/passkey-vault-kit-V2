@@ -107,6 +107,11 @@ c = app.test_client()
 st = state(c)
 check(st["setup"] and not st["loggedIn"] and st["available"] and not st["register"], "最初は初期設定だけ（新規登録はまだ閉じている）")
 check(SETUP.exists(), "初期設定コードのファイルができる")
+if os.name == "posix":  # 権限は Linux・macOS でだけ効く（GitHub の自動の試験は Linux で流れる）
+    mode = lambda p: oct(os.stat(p).st_mode & 0o777)  # noqa: E731
+    check(mode(DATA) == "0o700", "data フォルダーは持ち主だけが開ける（700）")
+    check(all(mode(os.path.join(DATA, f)) == "0o600" for f in ("secret.key", "setup-code.txt", "pkvault2.db")),
+          "secret.key・初期設定コード・DB は持ち主だけが読める（600）")
 code = SETUP.read_text().strip()
 check(code.replace("-", "") not in open(os.path.join(DATA, "pkvault2.db"), "rb").read().decode("latin1"), "コードの平文は DB に残らない")
 r = c.get("/")
@@ -475,6 +480,40 @@ check(cp.get("/api/auth/state", base_url="https://app.example.com").get_json()["
 check(cp.get("/api/auth/state", base_url="http://localhost").get_json()["available"] is False, "ドメインを決めたら localhost では初期設定させない")
 r = cp.post("/api/auth/passkey/options", json={}, base_url="https://app.example.com")
 check("Secure" in r.headers.get("Set-Cookie", "") and "HttpOnly" in r.headers.get("Set-Cookie", ""), "本番のクッキーは Secure・HttpOnly")
+
+# secret.key を作り直したとき（漏れたかもしれないときの対処）
+RD = os.path.join(TMP, "rotate")
+appr = make_app(RD)
+cr1 = appr.test_client()
+radmin, rbob = SoftAuthenticator(), SoftAuthenticator()
+check(setup(cr1, radmin, (Path(RD) / "setup-code.txt").read_text().strip(), "radmin").status_code == 200, "（作り直しの試し：管理者）")
+crb = appr.test_client()
+check(register(crb, rbob, "rbob").status_code == 200, "（作り直しの試し：一般）")
+old_uid, old_rc = CODES["rbob"]
+os.remove(os.path.join(RD, "secret.key"))
+appr2 = make_app(RD)  # 新しい secret.key で起動し直す
+old_cookie = crb.get_cookie("pkv_session").value
+c_old = appr2.test_client()
+c_old.set_cookie("pkv_session", old_cookie)
+check(not state(c_old)["loggedIn"], "secret.key を作り直すと、前のクッキーは使えない（全員がログアウトする）")
+c_new = appr2.test_client()
+check(login(c_new, rbob).status_code == 200, "パスキーはそのまま使える（サーバーには公開鍵しかない）")
+a = c_new.get("/api/account")
+check(a.status_code == 200 and a.get_json()["user_id"] and a.get_json()["user_id"] != old_uid and a.get_json()["recovery_created"] is None,
+      "読めなくなったユーザーIDは付け直し、使えない復旧コードは消す（アカウント画面がエラーにならない）")
+new_uid = a.get_json()["user_id"]
+check(c_new.get("/api/account").get_json()["user_id"] == new_uid, "付け直したユーザーIDは次からも同じ")
+ca2 = appr2.test_client()
+login(ca2, radmin)
+r = ca2.get("/api/admin/users")
+check(r.status_code == 200 and all(u["user_id"] for u in r.get_json()["users"]), "管理画面もエラーにならない（読めないユーザーIDは付け直す）")
+check(post(appr2.test_client(), "/api/auth/recover", {"user_id": old_uid, "auth": rauth(old_rc), **solve_pow(appr2.test_client())}).status_code == 401,
+      "前の鍵で作った復旧コードは使えない")
+rc_rot = new_rcode()
+check(post(c_new, "/api/account/recovery", {"auth": rauth(rc_rot)}).get_json()["user_id"] == new_uid, "復旧コードを作り直せる")
+crr = appr2.test_client()
+check(post(crr, "/api/auth/recover", {"user_id": new_uid, "auth": rauth(rc_rot), **solve_pow(crr)}).status_code == 200,
+      "新しいユーザーIDと、作り直した復旧コードで復旧できる")
 
 # 新規登録を閉じる
 appc = make_app(os.path.join(TMP, "closed"), open_registration=False)

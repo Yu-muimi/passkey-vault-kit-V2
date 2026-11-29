@@ -46,7 +46,7 @@ It is intentionally small; anything else is left to the developer who uses it.
 | `examples/memo/` | Sample 2: a private memo pad (how to build your own app on top of the kit) |
 | `pkvault2/` | Server side (Flask): setup, sign-up, sign-in, per-device sessions, recovery, account, passkeys, deletion, admin API, database |
 | `pkvault2/web/` | Pages: `login.html` (sign-in, sign-up, setup, recovery), `index.html` (signed in), `admin.html` (admin), `js/common.js` (dialogs, menus, passkeys, recovery code, account dialog) |
-| `tests/` | Tests (159 for the kit, 18 for sample 2) and a screen-check server with a software passkey |
+| `tests/` | Tests (169 for the kit, 18 for sample 2) and a screen-check server with a software passkey |
 | `tools/make_icons.py` | Generates the app icon (a flat key) |
 | `AGENTS.en.md` ([日本語](AGENTS.md)) | Notes for people (and AI agents) who change the code: rules, where to edit, how to test |
 
@@ -168,6 +168,28 @@ Steps to let other people use it, using Cloudflare Tunnel as the example (it saf
 
 Other relays (your own HTTPS reverse proxy, etc.) also work: set `DOMAIN`, and put the name of the client-address header your relay adds into `client_ip_header`.
 
+
+### Protecting the server (keeping `secret.key` from leaking)
+
+If the server itself is compromised (someone can read its files), `secret.key` and the database leak too: they are ordinary files, readable by anyone who gains the app's permissions. These measures make that less likely:
+
+- Do not expose the server directly to the internet. As in the steps above, put it behind a relay such as Cloudflare Tunnel and listen on `127.0.0.1` only.
+- Keep the OS and software up to date, and do not open ports you do not need.
+- Make the `data` folder accessible to its owner only (on Linux / macOS the folder is created with permission 700, and `secret.key`, the database and the setup code with 600). Run the app as a dedicated user without admin rights.
+- Encrypt backups of `secret.key` and keep them somewhere other than the server.
+
+What a leak does and does not allow:
+
+- **Possible:** forging login cookies, reading stored user IDs, and testing recovery-code guesses offline. However, signing in also needs the session token stored in the server's table, so `secret.key` alone does not let anyone impersonate an arbitrary user, and a 120-bit recovery code cannot realistically be guessed. Since a compromised server lets an attacker rewrite the database and code anyway, treat it as "the whole server was compromised".
+- **Not leaked:** passkey private keys (the server holds only public keys; private keys stay on users' devices or in their passkey managers), recovery codes themselves (they never reach the server), and passwords (there are none).
+
+If you suspect a leak:
+
+1. Stop the server and close the hole that was used to get in.
+2. Delete `secret.key` and restart; a new one is created. Everyone is signed out, and the old user IDs and recovery codes stop working.
+3. Ask users to sign in again with their passkeys (passkeys keep working). Opening the account dialog assigns a new user ID automatically and shows "no usable recovery code", from where they create a new recovery code.
+   - Old recovery codes no longer work, so until a user does this, losing their passkeys means losing the account. Tell users to do it soon.
+
 ## Can it run on a LAN IP address?
 
 **Not with passkeys.** Opening it as `http://192.168.0.10:5200` will not work. This is a WebAuthn rule, not a V2 limitation:
@@ -234,9 +256,9 @@ Every value here matches the code (`pkvault2/`). If you change one, update both 
 | Item | Details |
 |---|---|
 | Location | Inside `data_dir` (for sample 1, `data/secret.key` next to `app.py`). Created on first start (not created if the app sets `app.secret_key` itself) |
-| Contents | 32 random bytes (`secrets.token_hex(32)`, 64 hex characters). Created with permission 600. Only one process can create it, even if several start at once (`O_EXCL`) |
+| Contents | 32 random bytes (`secrets.token_hex(32)`, 64 hex characters). Created with permission 600 (the `data` folder with 700). Only one process can create it, even if several start at once (`O_EXCL`) |
 | Uses | Cookie signing, and the base of per-purpose keys: `subkey(purpose) = HMAC-SHA256(secret.key, purpose name)` (purposes: `uid-lookup`, `uid-enc`, `recovery`, `pow`) |
-| If lost | Everyone is signed out, user IDs can no longer be displayed and recovery codes can no longer be verified. Back it up separately from the database |
+| If lost or replaced | Everyone is signed out and the old user IDs and recovery codes stop working (passkeys keep working). An unreadable user ID is replaced with a new one when the user opens the account dialog (or the admin opens the admin page); the unusable recovery code is cleared and the user is asked to create a new one. Back it up separately from the database |
 
 ### Passkeys (WebAuthn)
 
@@ -315,7 +337,7 @@ Unlike a design that relies on a signed cookie alone, any single device's sessio
 
 | Item | Details |
 |---|---|
-| Events | `login`, `register`, `setup`, failures (`fail`, `fail:recover`, `fail:recover:id`), `recovery:start` / `done` / `regen`, `passkey:add` / `add:pending` / `delete`, `device:logout`, `logout-others`, `withdraw` / `withdraw:cancel`, `account:rename`, `admin:ban` / `unban` / `delete`, `purge:<count>` |
+| Events | `login`, `register`, `setup`, failures (`fail`, `fail:recover`, `fail:recover:id`), `recovery:start` / `done` / `regen`, `passkey:add` / `add:pending` / `delete`, `device:logout`, `logout-others`, `withdraw` / `withdraw:cancel`, `account:rename`, `admin:ban` / `unban` / `delete`, `uid:reassign` (an unreadable user ID was replaced), `purge:<count>` |
 | Columns | Time, event, user number (when known), **client network** |
 | Client network | The full address for IPv4; the /64 prefix for IPv6 (the unit assigned to one subscriber). With `client_ip_header` set, that header's value is used. Per-user-ID failures store `uid:` plus the first 16 characters of the lookup hash instead of an IP |
 | Retention | **Up to 400 days.** Entries older than 400 days are deleted on start and hourly |
@@ -374,7 +396,7 @@ Does not protect against
 - Anyone who can read the server's files: they can become the first admin. Register right after starting it.
 - Someone who knows both the user ID and the recovery code: they can enroll a passkey (regenerate the code if you suspect this).
 - Losing both every passkey and the recovery code: the account cannot be recovered. The admin can delete it but cannot add a passkey to it.
-- A compromised server, or tampering with the scripts it serves.
+- A compromised server, or tampering with the scripts it serves (see "Protecting the server" for prevention and what to do).
 - A compromised device (someone who can unlock it, malware) or a compromised account at the passkey provider.
 - Encryption of your app's data (E2EE): V2 has none. Data your app stores can be read by anyone who can read the server's database (the operator, or whoever obtains a leaked database). If you keep data that must stay private, use V1 or add your own encryption.
 - A wrong relay setting: setting `BEHIND_CLOUDFLARE` (`client_ip_header`) without a relay lets the client address be spoofed; not setting it behind a relay makes everyone look like one client, so rate limits hit everyone at once.

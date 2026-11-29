@@ -70,8 +70,23 @@ def assign_user_id(conn, uid):
     return fmt_code(code)
 
 
-def user_code(row):
-    return decrypt_uid(row["uid_enc"]) if row and row["uid_enc"] else ""
+def user_code(row, conn=None):
+    """表示用のユーザーID。サーバー秘密鍵（secret.key）を作り直したあとなどで読めないときは、
+    conn があれば新しいユーザーIDを付け直し、使えなくなった復旧コード（前の鍵で作った照合の値）も消す。
+    付け直したことは、アカウント画面の「復旧コードを作り直してください」で本人に伝わる"""
+    if not row:
+        return ""
+    try:
+        if row["uid_enc"]:
+            return decrypt_uid(row["uid_enc"])
+    except Exception:  # noqa: BLE001 — 前の鍵で暗号化したもの・壊れたもの
+        pass
+    if conn is None:
+        return ""
+    code = assign_user_id(conn, row["id"])
+    conn.execute("UPDATE users SET recovery_hash=NULL, recovery_salt=NULL, recovery_created=NULL WHERE id=?", (row["id"],))
+    conn.execute("INSERT INTO auth_log(at,event,user_id,net) VALUES(?,?,?,?)", (epoch(), "uid:reassign", row["id"], ""))
+    return code
 
 
 # ---------------------------------------------------------------- 復旧コード
