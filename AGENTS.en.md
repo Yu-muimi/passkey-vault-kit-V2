@@ -12,7 +12,7 @@ The code comments and UI text are in Japanese.
 A passkey-only sign-in component for Flask (just the entrance of a passwordless service — keep it small).
 There is no E2EE database (that is the earlier V1, passkey-vault-kit); app data is stored as is. Do not add E2EE to V2.
 Server: `pkvault2/` (Python). Pages: `pkvault2/web/` (plain HTML/CSS/JS, no build step, no external CDN).
-Sample app: `app.py`. Dependencies are only the four in `requirements.txt` (Flask, webauthn, cryptography, cbor2).
+Sample app: `app.py`. Dependencies are in `requirements.txt` (Flask, webauthn, cryptography, cbor2 and waitress for production; indirect dependencies are pinned too).
 
 ## File map
 
@@ -60,6 +60,7 @@ Sample app: `app.py`. Dependencies are only the four in `requirements.txt` (Flas
 - **Change page text or parts:** bump the `?v=` numbers in the HTML so browsers do not use cached files.
 - **Change colors:** sign-in page in `:root` of `login.css`, signed-in pages in `:root` of `app.css`. Keep them flat (no gradients, glows or shadows).
 - **Change the icon:** edit and run `tools/make_icons.py` (needs Pillow).
+- **Re-capture the README screenshots after changing pages:** run `tests/dev_server.py`, capture at phone size (375x812) and replace the PNGs of the same name in `docs/images/` (use placeholder names such as admin and alice, and save PNGs without extra metadata). Then rebuild the flow diagrams (`flow-*-ja.png`, `flow-*-en.png`) with `tools/make_flow_images.py`.
 - **Change documentation:** update both `README.md` (Japanese) and `README.en.md` (English), and both `AGENTS.md` and `AGENTS.en.md`.
 
 ## How to test

@@ -11,7 +11,7 @@
 Flask に組み込む、パスキーだけのログイン部品（パスワードレスのサービスの入り口だけ。小さく保つ）。
 E2EE の暗号化 DB はない（それは前の版 V1 の passkey-vault-kit）。アプリのデータはふつうの形で DB に入る。V2 に E2EE を足さない。
 サーバーは `pkvault2/`（Python）、画面は `pkvault2/web/`（素の HTML・CSS・JS。ビルドなし・外部の CDN なし）。
-見本のアプリは `app.py`。依存は `requirements.txt` の4つだけ（Flask・webauthn・cryptography・cbor2）。画面の文は日本語。
+見本のアプリは `app.py`。依存は `requirements.txt`（Flask・webauthn・cryptography・cbor2 と、本番用の waitress。間接的に入る部品も版を固定）。画面の文は日本語。
 
 ## ファイルの地図
 
@@ -59,6 +59,7 @@ E2EE の暗号化 DB はない（それは前の版 V1 の passkey-vault-kit）�
 - **画面の文や部品を変える**：HTML の `?v=` の番号を上げる（ブラウザーの控えを使わせないため）。
 - **色を変える**：ログイン画面は `login.css` の `:root`、ログイン後は `app.css` の `:root`。どちらも平ら（グラデーション・光・影なし）を保つ。
 - **アイコンを変える**：`tools/make_icons.py` を直して流す（Pillow が要る）。
+- **画面を変えたら README の写真も撮り直す**：`tests/dev_server.py` を動かし、スマホの幅（375x812）で撮って `docs/images/` の同じ名前の PNG を差し替える（ユーザー名は admin・alice のような仮の名前、余計な情報を付けない PNG に）。そのあと `tools/make_flow_images.py` で流れの図（`flow-*-ja.png`・`flow-*-en.png`）を作り直す。
 - **README を変える**：日本語の `README.md` と英語の `README.en.md` の両方を直す。この覚え書きも `AGENTS.md` と `AGENTS.en.md` の両方。
 
 ## 試し方

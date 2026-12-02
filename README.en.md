@@ -38,6 +38,24 @@ It is intentionally small; anything else is left to the developer who uses it.
 
 ---
 
+## Screens and how it is used
+
+Real screens (captured at phone width), connected in the order they are used. All of them are the kit's own pages, used as is (sample 1). The UI text is in Japanese.
+
+<img src="docs/images/flow-start-en.png" alt="First-time setup: enter the setup code and a user name, write down the user ID and recovery code, signed in (admin menu)">
+
+<img src="docs/images/flow-signup-en.png" alt="Sign-up: sign-in page, choose a user name, write down the user ID and recovery code, signed in">
+
+<img src="docs/images/flow-recover-en.png" alt="Recovery: enter the user ID and recovery code, 15-minute recovery mode, write down the new recovery code, signed in">
+
+Pages after signing in:
+
+| Account | Account (devices, recovery code, deletion) | Admin page (admin only) |
+|:---:|:---:|:---:|
+| <img src="docs/images/account.png" width="240" alt="Account dialog: user name, masked user ID, how long to stay signed in, passkeys"> | <img src="docs/images/account-devices.png" width="240" alt="Lower part of the account dialog: signed-in devices, regenerating the recovery code, deleting the account"> | <img src="docs/images/admin.png" width="240" alt="Admin page: list of users, suspend, delete"> |
+
+The user IDs, recovery codes and setup code in the images are throwaway values from a test server.
+
 ## Contents
 
 | Path | Role |
@@ -48,6 +66,7 @@ It is intentionally small; anything else is left to the developer who uses it.
 | `pkvault2/web/` | Pages: `login.html` (sign-in, sign-up, setup, recovery), `index.html` (signed in), `admin.html` (admin), `js/common.js` (dialogs, menus, passkeys, recovery code, account dialog) |
 | `tests/` | Tests (174 for the kit, 18 for sample 2) and a screen-check server with a software passkey |
 | `tools/make_icons.py` | Generates the app icon (a flat key) |
+| `docs/images/`, `tools/make_flow_images.py` | Screenshots for the README and the flow diagrams that connect them with arrows (re-run the script after re-capturing the screenshots) |
 | `AGENTS.en.md` ([日本語](AGENTS.md)) | Notes for people (and AI agents) who change the code: rules, where to edit, how to test |
 
 The UI text is in Japanese.
@@ -239,6 +258,42 @@ Ways to use it inside a LAN:
 ## Technical specification
 
 Every value here matches the code (`pkvault2/`). If you change one, update both the code and this section.
+
+### Diagrams
+
+#### Sign-in and the session token
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as Server
+  participant D as Database (sessions table)
+  B->>S: Prepare sign-in
+  S-->>B: Challenge (valid 5 min, single use)
+  Note over B: Unlock the device and sign with the passkey
+  B->>S: Send the signature
+  S->>S: Verify it with the public key (also origin, RP ID, userHandle)
+  S->>D: Store the token's SHA-256 fingerprint and last-used time
+  S-->>B: Cookie pkv_session (the token etc., signed with HMAC-SHA256)
+  B->>S: Later requests (with the cookie)
+  S->>D: Match the fingerprint and check expiry, suspension and that the passkey still exists
+  Note over S,D: Sign-out, signing out a device and suspension delete the row (revoked at once)
+```
+
+#### How the recovery code is stored
+
+```mermaid
+flowchart TD
+  subgraph device["Device (browser)"]
+    rc["Generate a 24-character recovery code (120 bits)"] --> auth["Verifier = HKDF-SHA256(code, salt = pkvault2, info = recovery/auth)"]
+    rc -.-> keep["The user writes it down or saves it in a password manager (never sent to the server)"]
+  end
+  subgraph server["Server"]
+    salt["Random per-user salt (16 bytes)"] --> hash["Stored = HMAC-SHA256(key derived from the server secret, salt : verifier)"]
+  end
+  auth -->|"only the verifier is sent"| hash
+```
+
 
 ### Overview
 
