@@ -46,7 +46,7 @@ It is intentionally small; anything else is left to the developer who uses it.
 | `examples/memo/` | Sample 2: a private memo pad (how to build your own app on top of the kit) |
 | `pkvault2/` | Server side (Flask): setup, sign-up, sign-in, per-device sessions, recovery, account, passkeys, deletion, admin API, database |
 | `pkvault2/web/` | Pages: `login.html` (sign-in, sign-up, setup, recovery), `index.html` (signed in), `admin.html` (admin), `js/common.js` (dialogs, menus, passkeys, recovery code, account dialog) |
-| `tests/` | Tests (169 for the kit, 18 for sample 2) and a screen-check server with a software passkey |
+| `tests/` | Tests (174 for the kit, 18 for sample 2) and a screen-check server with a software passkey |
 | `tools/make_icons.py` | Generates the app icon (a flat key) |
 | `AGENTS.en.md` ([日本語](AGENTS.md)) | Notes for people (and AI agents) who change the code: rules, where to edit, how to test |
 
@@ -186,7 +186,7 @@ What a leak does and does not allow:
 If you suspect a leak:
 
 1. Stop the server and close the hole that was used to get in.
-2. Delete `secret.key` and restart; a new one is created. Everyone is signed out, and the old user IDs and recovery codes stop working.
+2. Delete `secret.key` and restart; a new one is created (`secret:changed` is written to the auth log; if you see it without having replaced the key yourself, someone else did). Everyone is signed out, and the old user IDs and recovery codes stop working.
 3. Ask users to sign in again with their passkeys (passkeys keep working). Opening the account dialog assigns a new user ID automatically and shows "no usable recovery code", from where they create a new recovery code.
    - Old recovery codes no longer work, so until a user does this, losing their passkeys means losing the account. Tell users to do it soon.
 
@@ -257,6 +257,7 @@ Every value here matches the code (`pkvault2/`). If you change one, update both 
 |---|---|
 | Location | Inside `data_dir` (for sample 1, `data/secret.key` next to `app.py`). Created on first start (not created if the app sets `app.secret_key` itself) |
 | Contents | 32 random bytes (`secrets.token_hex(32)`, 64 hex characters). Created with permission 600 (the `data` folder with 700). Only one process can create it, even if several start at once (`O_EXCL`) |
+| Change detection | Only a check value derived from the key (`HMAC-SHA256(secret.key, "pkvault2-key-check")`) is stored in the database and compared on every start. If it differs, `secret:changed` is written to the auth log, and before setup the setup code is regenerated. The key itself is never stored in the database |
 | Uses | Cookie signing, and the base of per-purpose keys: `subkey(purpose) = HMAC-SHA256(secret.key, purpose name)` (purposes: `uid-lookup`, `uid-enc`, `recovery`, `pow`) |
 | If lost or replaced | Everyone is signed out and the old user IDs and recovery codes stop working (passkeys keep working). An unreadable user ID is replaced with a new one when the user opens the account dialog (or the admin opens the admin page); the unusable recovery code is cleared and the user is asked to create a new one. Back it up separately from the database |
 
@@ -337,7 +338,7 @@ Unlike a design that relies on a signed cookie alone, any single device's sessio
 
 | Item | Details |
 |---|---|
-| Events | `login`, `register`, `setup`, failures (`fail`, `fail:recover`, `fail:recover:id`), `recovery:start` / `done` / `regen`, `passkey:add` / `add:pending` / `delete`, `device:logout`, `logout-others`, `withdraw` / `withdraw:cancel`, `account:rename`, `admin:ban` / `unban` / `delete`, `uid:reassign` (an unreadable user ID was replaced), `purge:<count>` |
+| Events | `login`, `register`, `setup`, failures (`fail`, `fail:recover`, `fail:recover:id`), `recovery:start` / `done` / `regen`, `passkey:add` / `add:pending` / `delete`, `device:logout`, `logout-others`, `withdraw` / `withdraw:cancel`, `account:rename`, `admin:ban` / `unban` / `delete`, `uid:reassign` (an unreadable user ID was replaced), `secret:changed` (the server secret was replaced), `purge:<count>` |
 | Columns | Time, event, user number (when known), **client network** |
 | Client network | The full address for IPv4; the /64 prefix for IPv6 (the unit assigned to one subscriber). With `client_ip_header` set, that header's value is used. Per-user-ID failures store `uid:` plus the first 16 characters of the lookup hash instead of an IP |
 | Retention | **Up to 400 days.** Entries older than 400 days are deleted on start and hourly |

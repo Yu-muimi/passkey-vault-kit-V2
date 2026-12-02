@@ -147,11 +147,20 @@ def init_db(path: Path, data_dir: Path, secret: str, session_days: int = 90):
         conn.executescript(SCHEMA)
         conn.execute("PRAGMA journal_mode=WAL")
         setup_file = Path(data_dir) / SETUP_FILE
+        # サーバー秘密鍵が前の起動と同じか（鍵そのものは残さず、鍵で作った確かめの値だけを置く）。
+        # 入れ替わっていたら認証ログに残し（勝手に入れ替えられても気づけるように）、初期設定の前なら初期設定コードも作り直す
+        key_check = hmac.new(secret.encode(), b"pkvault2-key-check", hashlib.sha256).hexdigest()
+        row = conn.execute("SELECT value FROM settings WHERE key='key_check'").fetchone()
+        key_changed = bool(row) and not hmac.compare_digest(row[0], key_check)
+        if key_changed:
+            conn.execute("INSERT INTO auth_log(at,event,net) VALUES(?,?,?)", (epoch(), "secret:changed", ""))
+        conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('key_check',?)", (key_check,))
         if conn.execute("SELECT 1 FROM users WHERE is_admin=1 LIMIT 1").fetchone():
             conn.execute("DELETE FROM settings WHERE key='setup_code'")
             remove_setup_file(data_dir)
-        elif not conn.execute("SELECT 1 FROM settings WHERE key='setup_code'").fetchone() or not setup_file.exists():
-            # ファイルを消したら作り直す（前のコードは使えなくなる）
+        elif (key_changed or not setup_file.exists()
+              or not conn.execute("SELECT 1 FROM settings WHERE key='setup_code'").fetchone()):
+            # ファイルを消したとき・秘密鍵が入れ替わったときは作り直す（前のコードは使えなくなる）
             code = "-".join("".join(secrets.choice(ALPHABET) for _ in range(4)) for _ in range(3))
             conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('setup_code',?)", (setup_hash(secret, code),))
             fd = os.open(setup_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)

@@ -515,6 +515,23 @@ crr = appr2.test_client()
 check(post(crr, "/api/auth/recover", {"user_id": new_uid, "auth": rauth(rc_rot), **solve_pow(crr)}).status_code == 200,
       "新しいユーザーIDと、作り直した復旧コードで復旧できる")
 
+check(sqlite3.connect(os.path.join(RD, "pkvault2.db")).execute("SELECT COUNT(*) FROM auth_log WHERE event='secret:changed'").fetchone()[0] == 1,
+      "secret.key が入れ替わったことを認証ログに残す")
+
+# 初期設定の前に secret.key を作り直しても、初期設定できる
+PD = os.path.join(TMP, "rotate-before-setup")
+make_app(PD)
+code_before = (Path(PD) / "setup-code.txt").read_text().strip()
+os.remove(os.path.join(PD, "secret.key"))
+appq = make_app(PD)
+code_after = (Path(PD) / "setup-code.txt").read_text().strip()
+check(code_after != code_before, "初期設定の前に secret.key を作り直すと、初期設定コードも作り直す")
+check(setup(appq.test_client(), SoftAuthenticator(), code_before, "x").status_code == 401, "前の初期設定コードは使えない")
+check(setup(appq.test_client(), SoftAuthenticator(), code_after, "owner").status_code == 200, "新しい初期設定コードで初期設定できる")
+make_app(PD)
+check(sqlite3.connect(os.path.join(PD, "pkvault2.db")).execute("SELECT COUNT(*) FROM auth_log WHERE event='secret:changed'").fetchone()[0] == 1,
+      "鍵が同じなら、起動し直しても入れ替わりとは記録しない")
+
 # 新規登録を閉じる
 appc = make_app(os.path.join(TMP, "closed"), open_registration=False)
 cc = appc.test_client()
