@@ -424,7 +424,7 @@
   async function openAccount() {
     const wrap = el('div', { class: 'acct' });
     let acct = null, keys = null;
-    let devices = null, logs = null, showId = false, logAll = false;
+    let devices = null, logs = null, showId = false;
     async function load() {
       [acct, keys, devices, logs] = await Promise.all([api('/api/account'), api('/api/passkeys'), api('/api/account/devices'), api('/api/account/log')]);
       render();
@@ -601,9 +601,8 @@
       // ログインの記録（本人だけが見る。覚えのない記録があれば、端末のログアウトや復旧キーの作り直しを）
       const lg = el('section', { class: 'acct-sec' });
       lg.appendChild(el('h3', { class: 'acct-h', text: 'ログインの記録' }));
-      const shown = logAll ? logs.items : logs.items.slice(0, 8);
       const llist = el('ul', { class: 'log-list' });
-      for (const it of shown) {
+      for (const it of logs.items) {  // 全件を枠の中でスクロールして見せる
         const bad = it.event === 'recovery:failed';
         const li = el('li', { class: 'log-item' + (bad ? ' bad' : '') });
         li.append(el('span', { class: 'log-what', text: LOG_LABEL[it.event] || it.event }),
@@ -612,11 +611,6 @@
       }
       if (!logs.items.length) llist.appendChild(el('li', { class: 'log-item', text: 'まだ記録はありません' }));
       lg.appendChild(llist);
-      if (!logAll && logs.items.length > 8) {
-        const more = el('button', { class: 'btn quiet sm', type: 'button' }, icon('more') + '<span>もっと見る</span>');
-        more.addEventListener('click', () => { logAll = true; render(); });
-        lg.appendChild(more);
-      }
       lg.appendChild(el('p', { class: 'acct-note', text: `${logs.keep_days}日分まで残ります。覚えのない記録や「復旧の失敗」があれば、ログイン中の端末を確かめ、必要なら復旧キーを作り直してください。` }));
       wrap.append(me, ses, pks, dev, lg, rec);
       // 退会（管理者は退会できない）

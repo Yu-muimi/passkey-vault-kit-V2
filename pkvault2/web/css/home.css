@@ -92,8 +92,10 @@ a.brand:hover b { color: var(--accent-hi); }
 .rk-verify-row .rk-btn { flex: none; padding: 0 14px; height: 44px; }
 
 /* ログインの記録 */
-.log-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.log-item { display: flex; flex-direction: column; gap: 1px; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 13px; }
+/* 件数が多くても画面が伸びないよう、枠の中でスクロールする（6件ほど見える高さ） */
+.log-list { list-style: none; margin: 0; padding: 0 10px; display: flex; flex-direction: column;
+  max-height: 330px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--r); }
+.log-item { flex: none; display: flex; flex-direction: column; gap: 1px; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .log-item:last-child { border-bottom: 0; }
 .log-what { color: var(--text); font-weight: 600; }
 .log-meta { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
@@ -111,6 +113,7 @@ a.brand:hover b { color: var(--accent-hi); }
 .admin-sec .note { margin-top: 6px; }
 .admin-sec .log-sum { margin: 0 0 4px; font-size: 13px; line-height: 1.7; color: var(--text-2); }
 .admin-sec .log-sum .nw { white-space: nowrap; }
+.admin-sec .log-list { max-height: min(60dvh, 520px); }
 
 /* 作った人（控えめに） */
 .credit { padding: 18px 16px calc(18px + var(--safe-b)); text-align: center; font-size: 11px; letter-spacing: .04em; color: var(--dim); opacity: .7; user-select: none; }
