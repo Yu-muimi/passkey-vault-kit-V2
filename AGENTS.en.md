@@ -28,7 +28,7 @@ Sample app: `app.py`. Dependencies are in `requirements.txt` (Flask, webauthn, c
 | `pkvault2/web/login.html` `js/login.js` `css/login.css` | Sign-in page (flat card, navy + teal) | sign-in screens |
 | `pkvault2/web/js/common.js` | Shared UI (`window.PK`): icons, API, dialogs, menus, toasts, passkeys, recovery-key box (`recoveryBox`), account dialog (`openAccount`, including the sign-in log), log event names (`LOG_LABEL`) | UI parts |
 | `pkvault2/web/index.html` `js/home.js` | Signed-in page ("ログイン完了！！") | meant to be replaced per app |
-| `pkvault2/web/admin.html` `js/admin.js` | Admin page (user list, watch log) | admin features |
+| `pkvault2/web/admin.html` `js/admin.js` | Admin page (user list and filter, per-user log and actions, site-wide log) | admin features |
 | `pkvault2/web/css/app.css` `home.css` | Look of the signed-in pages (color variables in section 1 of `app.css`) | styling |
 | `tests/test_server.py` | Server tests (software authenticator, temp folder only). One script, runs top to bottom | run after every change, add tests |
 | `tests/test_example.py` | Sample 2 tests (sign-in, per-user data, data removed with the account) | run after changing sample 2 |
@@ -52,7 +52,7 @@ Sample app: `app.py`. Dependencies are in `requirements.txt` (Flask, webauthn, c
 13. **Keep the MIT header at the top of every code file (`SPDX-License-Identifier: MIT`, `Copyright (c) 2026 Yu-muimi`).** Add the same three lines to new files (in HTML, right after `<!DOCTYPE html>`).
 14. **Keep this repository's author marks:** the HTML comments `<!-- developed by Yu-muimi (https://github.com/Yu-muimi) -->` (in the head and near the footer), the footer text `developed by Yu-muimi`, and the notes at the top of each file. (Services built with the component may remove them; see the request in the README.)
 15. **Do not force users to save the recovery key.** Say it once, briefly and honestly ("if you lose every key, the operator cannot restore it"). Never block progress behind a "did you save it?" check; the last-four-characters check stays optional. Do not add a way to download the recovery key as a file (where and how to keep it is the user's choice; only a copy button is offered).
-16. **How logs are shown.** The user's log (`/api/account/log`) includes failed recovery attempts on their user ID, but never the attempt's network or device. The admin log (`/api/admin/log`) never shows `uid:` lookup values. Do not give the admin a way to add passkeys or regenerate recovery keys (the operator holds no spare key).
+16. **How logs are shown.** The user's log (`/api/account/log`) includes failed recovery attempts on their user ID, but never the attempt's network or device. The admin's per-user log (`/api/admin/users/<id>/log`) follows the same rule, and admin actions (suspend / resume) never show the admin's network or device. The site-wide log (`/api/admin/log`) holds only events not tied to any user and never shows `uid:` lookup values. Do not give the admin a way to add passkeys or regenerate recovery keys (the operator holds no spare key).
 
 ## Common changes
 

@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/vendor/fontawesome/css/fontawesome.min.css?v=7.3.1">
   <link rel="stylesheet" href="/vendor/fontawesome/css/solid.min.css?v=7.3.1">
   <link rel="stylesheet" href="/css/app.css?v=3">
-  <link rel="stylesheet" href="/css/home.css?v=7">
+  <link rel="stylesheet" href="/css/home.css?v=8">
 </head>
 <body>
   <!-- test -->
@@ -31,19 +31,23 @@
       <h1>管理画面</h1>
       <p class="num" id="count"></p>
     </section>
+    <div class="admin-tools">
+      <button type="button" class="chip-filter" id="filter-banned" aria-pressed="false" disabled><span>利用停止中だけ</span><b id="filter-n">0</b></button>
+    </div>
     <ul class="pk-list" id="users"></ul>
+    <p class="note">行を押すと、その人のログインの記録と、利用停止・削除の操作が出ます。</p>
     <p class="note">利用停止にすると、その人のすべての端末のログインが切れ、ログインできなくなります。削除すると、パスキーもすべて消えて元に戻せません。管理者は止めることも消すこともできません。</p>
     <p class="note">管理者にも、だれかのパスキーを足したり、復旧キーを作り直したりすることはできません（運営者は復旧の合鍵を持たない作りです）。</p>
     <section class="admin-sec">
-      <h2>気をつけたい記録</h2>
+      <h2>全体の記録</h2>
       <p class="num log-sum" id="log-sum"></p>
       <ul class="log-list" id="log"></ul>
-      <p class="note">復旧・失敗・サーバー秘密鍵の入れ替わりなどの最新200件です。失敗が急に増えたら、総当たりの攻撃を疑ってください。</p>
+      <p class="note">どの利用者にも結びつかない記録（ログインと復旧の失敗・サーバー秘密鍵の入れ替わり・利用者の削除）の最新200件です。失敗が急に増えたら、総当たりの攻撃を疑ってください。1人ずつの記録は、上の一覧の行から見られます。</p>
     </section>
   </main>
   <!-- developed by Yu-muimi (https://github.com/Yu-muimi) -->
   <footer class="credit">developed by Yu-muimi</footer>
-  <script src="/js/common.js?v=7"></script>
-  <script src="/js/admin.js?v=5"></script>
+  <script src="/js/common.js?v=8"></script>
+  <script src="/js/admin.js?v=6"></script>
 </body>
 </html>

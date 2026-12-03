@@ -814,9 +814,10 @@ def account_devices():
 OWN_EVENTS = ("login", "register", "setup", "recovery:start", "recovery:done", "recovery:regen", "passkey:add",
               "passkey:add:pending", "passkey:delete", "device:logout", "logout-others", "withdraw", "withdraw:cancel",
               "account:rename", "uid:reassign")
-# 管理者に見せる、気をつけたい記録
-WATCH_EVENTS = ("recovery:start", "recovery:done", "recovery:regen", "fail:recover", "fail",
-                "secret:changed", "uid:reassign", "admin:ban", "admin:unban", "admin:delete", "withdraw", "setup")
+# 管理者が1人ずつ見る記録：本人の記録＋管理者がその人にしたこと
+ADMIN_USER_EVENTS = OWN_EVENTS + ("admin:ban", "admin:unban")
+# 管理画面の「全体の記録」：どの利用者にも結びつかないもの（存在しないIDへの失敗・サーバーの出来事・削除）
+WATCH_EVENTS = ("fail:recover", "fail", "secret:changed", "admin:delete")
 
 
 @bp.get("/api/account/log")
@@ -824,23 +825,28 @@ WATCH_EVENTS = ("recovery:start", "recovery:done", "recovery:regen", "fail:recov
 def account_log():
     """本人のログインの記録（最新の100件）。本人のユーザーIDへの復旧の失敗（だれかが試した）も入れる。
     接続元は本人の操作のものだけを出す（失敗の記録の接続元は出さない）"""
-    u = user_row(g.user["id"])
+    return jsonify(items=user_log(user_row(g.user["id"]), OWN_EVENTS), keep_days=store.LOG_KEEP_DAYS)
+
+
+def user_log(u, events, limit=100):
+    """1人分の記録（新しい順）。その人のユーザーIDへの復旧の失敗も入れるが、試した側の接続元・端末は出さない"""
     marker = "uid:" + (u["uid_hash"] or "")[:16]
     rows = db().execute(
         "SELECT at, event, net, ua FROM auth_log WHERE (user_id=? AND event IN (%s)) OR (event='fail:recover:id' AND net=?) "
-        "ORDER BY id DESC LIMIT 100" % ",".join("?" * len(OWN_EVENTS)), (u["id"], *OWN_EVENTS, marker)).fetchall()
+        "ORDER BY id DESC LIMIT ?" % ",".join("?" * len(events)), (u["id"], *events, marker, limit)).fetchall()
     out = []
     for r in rows:
-        mine = r["event"] != "fail:recover:id"
-        out.append(dict(at=r["at"], event="recovery:failed" if not mine else r["event"],
+        # 本人の操作だけ接続元・端末を出す（復旧を試した側、利用停止などをした管理者のものは出さない）
+        mine = r["event"] != "fail:recover:id" and not r["event"].startswith("admin:")
+        out.append(dict(at=r["at"], event="recovery:failed" if r["event"] == "fail:recover:id" else r["event"],
                         net=r["net"] if mine else "", device=device_label(r["ua"]) if mine and r["ua"] else ""))
-    return jsonify(items=out, keep_days=store.LOG_KEEP_DAYS)
+    return out
 
 
 @bp.get("/api/admin/log")
 @guard(admin=True)
 def admin_log():
-    """管理者向け：気をつけたい記録（最新の200件）と、この24時間の失敗の数"""
+    """管理者向け：全体の記録（どの利用者にも結びつかないもの・最新の200件）と、この24時間の数"""
     rows = db().execute(
         "SELECT a.at, a.event, a.user_id, a.net, a.ua, u.name FROM auth_log a LEFT JOIN users u ON u.id=a.user_id "
         "WHERE a.event IN (%s) OR a.event LIKE 'purge:%%' ORDER BY a.id DESC LIMIT 200" % ",".join("?" * len(WATCH_EVENTS)),
@@ -1067,6 +1073,16 @@ def admin_users():
     return jsonify(users=users, me=g.user["id"])
 
 
+@bp.get("/api/admin/users/<int:uid>/log")
+@guard(admin=True)
+def admin_user_log(uid):
+    """管理者向け：1人分のログインの記録（最新の200件）。本人が見るものに、利用停止・再開を足したもの"""
+    u = user_row(uid)
+    if not u:
+        return jsonify(error="利用者が見つかりません。"), 404
+    return jsonify(items=user_log(u, ADMIN_USER_EVENTS, 200))
+
+
 def target_user():
     uid = body().get("id")
     if not isinstance(uid, int) or isinstance(uid, bool):
@@ -1089,7 +1105,7 @@ def admin_status():
     db().execute("UPDATE users SET banned=? WHERE id=?", (1 if banned else 0, u["id"]))
     if banned:
         db().execute("DELETE FROM sessions WHERE user_id=?", (u["id"],))  # すべての端末のログインを切る
-    log("admin:ban" if banned else "admin:unban", g.user["id"])
+    log("admin:ban" if banned else "admin:unban", u["id"])
     db().commit()
     return jsonify(ok=True)
 
@@ -1101,6 +1117,6 @@ def admin_delete():
     if err:
         return err
     db().execute("DELETE FROM users WHERE id=?", (u["id"],))  # パスキー・割符もいっしょに消える
-    log("admin:delete", g.user["id"])
+    log("admin:delete")
     db().commit()
     return jsonify(ok=True)

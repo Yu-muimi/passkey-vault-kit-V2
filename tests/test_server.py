@@ -541,6 +541,24 @@ check(r.status_code == 200 and any(x["event"] == "fail:recover" for x in d["item
       "管理者は、復旧の失敗などの気をつけたい記録と、24時間の失敗の数を見られる")
 check(all(not (x["net"] or "").startswith("uid:") for x in d["items"]), "管理者の記録にも、ユーザーIDの照合用の値は出さない")
 check(not any(x["event"] == "fail:recover:id" for x in d["items"]), "管理者の記録で、復旧の失敗1回を2行に出さない")
+check(not any(x["event"] in ("login", "register", "recovery:done") for x in d["items"]), "全体の記録には、利用者に結びつく記録を出さない（1人ずつ見る）")
+eve_id = db.execute("SELECT id FROM users WHERE name='eve'").fetchone()[0]
+r = c.get(f"/api/admin/users/{eve_id}/log")
+ev = [x["event"] for x in r.get_json()["items"]]
+check(r.status_code == 200 and "register" in ev and "login" in ev and "recovery:failed" in ev, "管理者は、1人ずつのログインの記録を見られる")
+fx = next(x for x in r.get_json()["items"] if x["event"] == "recovery:failed")
+check(fx["net"] == "" and fx["device"] == "", "1人ずつの記録でも、復旧を試した側の接続元・端末は出さない")
+check(cm.get(f"/api/admin/users/{eve_id}/log").status_code == 404, "一般のアカウントは、ほかの人の記録を見られない")
+check(c.get("/api/admin/users/999999/log").status_code == 404, "いない利用者の記録は 404")
+check(post(c, "/api/admin/users/status", {"id": eve_id, "banned": True}).status_code == 200, "（eve を利用停止）")
+check(post(c, "/api/admin/users/status", {"id": eve_id, "banned": False}).status_code == 200, "（eve を再開）")
+ev = [x["event"] for x in c.get(f"/api/admin/users/{eve_id}/log").get_json()["items"]]
+check("admin:ban" in ev and "admin:unban" in ev, "利用停止と再開は、された人の記録に残る")
+adm = [x for x in c.get(f"/api/admin/users/{eve_id}/log").get_json()["items"] if x["event"].startswith("admin:")]
+check(all(x["net"] == "" and x["device"] == "" for x in adm), "管理者の操作の行には、管理者の接続元・端末を出さない")
+check(login(ce, eve).status_code == 200, "（再開したので eve はまたログインできる）")
+ce_ev = [x["event"] for x in ce.get("/api/account/log").get_json()["items"]]
+check("admin:ban" not in ce_ev, "本人の記録には、管理者の操作は出さない")
 
 # 前の版の DB（記録にブラウザーの名乗りの欄がない）も、起動すると欄が足される
 OLD = os.path.join(TMP, "old-db")

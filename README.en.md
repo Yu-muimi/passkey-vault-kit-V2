@@ -33,8 +33,8 @@ It ships with ready-to-use pages (sign-in, a signed-in page, an account dialog a
 - Hardware security keys (USB / NFC) require two: the first one is "on hold" until a second one is registered, so losing one key does not lock you out.
 - Account deletion: signs out every device immediately and erases the account after 30 days. Signing in with a passkey before then cancels it.
 - Sign-in log: users see their own log in the account dialog (400 days), including failed recovery attempts on their user ID.
-- Admin page (admin only): list users, suspend / resume, delete, and a watch log (recoveries, failures, server secret changes,
-  failure counts for the last 24 hours). Even the admin cannot add someone's passkey or regenerate their recovery key.
+- Admin page (admin only): user list (can be narrowed to suspended users). Tap a user to see their details, sign-in log, and suspend / resume / delete.
+  Below it, a site-wide log of events not tied to any user (failed sign-ins and recoveries, server secret changes, deleted users, 24-hour counts). Even the admin cannot add someone's passkey or regenerate their recovery key.
 
 V2 takes the earlier version with the E2EE database (V1), removes the encryption part and keeps only the sign-in entrance.
 It is intentionally small; anything else is left to the developer who uses it.
@@ -57,7 +57,7 @@ Pages after signing in:
 
 | Account | Account (devices, sign-in log) | Admin page (admin only) |
 |:---:|:---:|:---:|
-| <img src="docs/images/account.png" width="240" alt="Account dialog: user name, masked user ID, how long to stay signed in, passkeys"> | <img src="docs/images/account-devices.png" width="240" alt="Lower part of the account dialog: signed-in devices, the sign-in log (failed recovery shown in red), recovery key"> | <img src="docs/images/admin.png" width="240" alt="Admin page: list of users, suspend, delete, watch log"> |
+| <img src="docs/images/account.png" width="240" alt="Account dialog: user name, masked user ID, how long to stay signed in, passkeys"> | <img src="docs/images/account-devices.png" width="240" alt="Lower part of the account dialog: signed-in devices, the sign-in log (failed recovery shown in red), recovery key"> | <img src="docs/images/admin.png" width="240" alt="Admin page: list of users, site-wide log"> |
 
 The user IDs, recovery keys and setup code in the images are throwaway values from a test server.
 
@@ -402,7 +402,7 @@ Unlike a design that relies on a signed cookie alone, any single device's sessio
 | Columns | Time, event, user number (when known), **client network**, browser User-Agent (up to 200 characters) |
 | Client network | The full address for IPv4; the /64 prefix for IPv6 (the unit assigned to one subscriber). With `client_ip_header` set, that header's value is used. Per-user-ID failures store `uid:` plus the first 16 characters of the lookup hash instead of an IP |
 | Retention | **Up to 400 days.** Entries older than 400 days are deleted on start and hourly |
-| Purpose | Counting rate limits. The user's own "sign-in log" (`GET /api/account/log`: the user's events plus failed recovery attempts on their user ID, without the attempt's network or device; latest 100). The admin's "watch log" (`GET /api/admin/log`: latest 200 plus 24-hour failure counts; `uid:` values are hidden) |
+| Purpose | Counting rate limits. The user's own "sign-in log" (`GET /api/account/log`: the user's events plus failed recovery attempts on their user ID, without the attempt's network or device; latest 100). The admin's per-user log (`GET /api/admin/users/<id>/log`: the same as the user's own log plus suspend / resume; latest 200; admin actions never show the admin's network or device). The admin's "site-wide log" (`GET /api/admin/log`: latest 200 events not tied to any user plus 24-hour counts; `uid:` values are hidden) |
 
 IP addresses can be personal data. If you publish a service, state in your privacy policy that they are recorded and kept for up to 400 days.
 

@@ -16,7 +16,7 @@
   /* ---------- アイコン（Font Awesome Free・自分のサーバーに置いた写し /vendor/fontawesome） ---------- */
   // 画面の中では短い名前で呼び、ここで Font Awesome の名前に読みかえる
   const FA = {
-    back: 'chevron-left', plus: 'plus', more: 'ellipsis', edit: 'pen', trash: 'trash-can', key: 'key', finger: 'fingerprint',
+    back: 'chevron-left', next: 'chevron-right', plus: 'plus', more: 'ellipsis', edit: 'pen', trash: 'trash-can', key: 'key', finger: 'fingerprint',
     qr: 'qrcode', phone: 'mobile-screen', laptop: 'laptop', tablet: 'tablet-screen-button', cloud: 'cloud',
     logout: 'right-from-bracket', check: 'check', x: 'xmark', alert: 'triangle-exclamation', reload: 'arrows-rotate',
     user: 'user', 'user-plus': 'user-plus', copy: 'copy', lifebuoy: 'life-ring', eye: 'eye', 'eye-off': 'eye-slash', usb: 'plug', 'user-x': 'user-xmark', users: 'users', shield: 'shield-halved', ban: 'ban', unban: 'circle-check',
@@ -386,7 +386,7 @@
     'passkey:add': 'パスキーを追加', 'passkey:add:pending': 'セキュリティキーを追加（保留）', 'passkey:delete': 'パスキーを削除',
     'device:logout': '端末をログアウト', 'logout-others': 'この端末以外をログアウト', withdraw: '退会の手続き', 'withdraw:cancel': '退会の取り消し',
     'account:rename': 'ユーザー名を変更', 'uid:reassign': 'ユーザーIDの付け直し', fail: 'ログイン・初期設定の失敗', 'fail:recover': '復旧の失敗',
-    'fail:recover:id': '復旧の失敗（ユーザーIDごと）', 'secret:changed': 'サーバー秘密鍵の入れ替わり', 'admin:ban': '利用停止', 'admin:unban': '利用の再開',
+    'fail:recover:id': '復旧の失敗（ユーザーIDごと）', 'secret:changed': 'サーバー秘密鍵の入れ替わり', 'admin:ban': '管理者が利用停止', 'admin:unban': '管理者が利用を再開',
     'admin:delete': '利用者の削除',
   };
   const daysText = (d) => (d === 0 ? 'ブラウザーを閉じるまで（使わないままでも1日で切れます）' : `最後に使ってから ${d} 日（使えば、そこから延びます）`);

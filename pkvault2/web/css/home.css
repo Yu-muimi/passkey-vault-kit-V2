@@ -43,6 +43,24 @@ a.brand:hover b { color: var(--accent-hi); }
 .admin-head p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; min-height: 1.4em; }
 .user-ico.banned { color: var(--danger); background: var(--danger-soft); }
 .badge.danger { background: var(--danger-soft); color: var(--danger); }
+/* 絞り込み（利用停止中だけ） */
+.admin-tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.chip-filter { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 99px;
+  background: var(--bg-2); color: var(--text-2); font: inherit; font-size: 13px; cursor: pointer; }
+.chip-filter b { min-width: 1.6em; padding: 0 6px; border-radius: 99px; background: var(--surface-2); font-size: 11.5px; text-align: center; }
+.chip-filter:hover:not(:disabled), .chip-filter.on { border-color: var(--danger); color: var(--danger); }
+.chip-filter.on b { background: var(--danger); color: #fff; }
+.chip-filter:disabled { opacity: .5; cursor: default; }
+/* 一覧の行（押すと、その人の記録と操作） */
+.user-row { cursor: pointer; transition: border-color .15s; }
+.user-row:hover, .user-row:focus-visible { border-color: var(--line-3); outline: none; }
+.user-row:focus-visible { box-shadow: 0 0 0 2px var(--accent-soft); }
+.row-go { color: var(--muted); padding: 0 4px; }
+.empty-row { padding: 18px 12px; text-align: center; color: var(--muted); font-size: 13px; border: 1px dashed var(--line); border-radius: var(--r); }
+.user-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13px; }
+.user-facts dt { color: var(--muted); }
+.user-facts dd { margin: 0; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 520px) {
   .admin-head h1, .done h1 { font-size: 24px; }
 }
