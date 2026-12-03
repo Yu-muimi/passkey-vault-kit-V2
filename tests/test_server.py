@@ -46,6 +46,11 @@ def make_app(data, **kw):
     @kit.login_required
     def hello():
         return kit.current_user()
+
+    @app.post("/api/noop")
+    @kit.login_required
+    def noop():  # 何も書かず、確定もしない書く要求
+        return {"ok": True}
     return app
 
 
@@ -222,6 +227,8 @@ r = post(ca, "/api/passkeys/delete", {"id": items[1]["id"]})
 check(r.status_code == 200 and not r.get_json()["own"], "パスキーを消せる")
 check(not state(cx)["loggedIn"], "消したパスキーでログインしていた端末はログアウトになる")
 check(login(app.test_client(), alice2).status_code == 401, "消したパスキーではログインできない")
+al_ev = [r[0] for r in db.execute("SELECT event FROM auth_log WHERE user_id=(SELECT id FROM users WHERE name='alice')")]
+check("passkey:add" in al_ev and "passkey:delete" in al_ev, "パスキーの追加と1本ずつの削除も、本人の記録に残る")
 clear_fails(db)
 
 # ---------------------------------------------------------------- 管理者
@@ -263,6 +270,13 @@ check(r.status_code == 403 and r.get_json()["reauth"], "延ばすときはパス
 login(ca, alice)
 check(post(ca, "/api/account/session", {"days": 30}).status_code == 200, "確かめたら延ばせる")
 check(post(ca, "/api/account/session", {"days": 5}).status_code == 400, "選べる期間だけ")
+check(post(ca, "/api/account/session", {"days": 7.0}).status_code == 400, "日数は整数だけ（7.0 は断る）")
+db.execute("UPDATE sessions SET last_seen=last_seen-120 WHERE user_id=?", (alice_id,))
+db.commit()
+seen = lambda: db.execute("SELECT MAX(last_seen) FROM sessions WHERE user_id=?", (alice_id,)).fetchone()[0]  # noqa: E731
+before = seen()
+check(post(ca, "/api/noop").status_code == 200 and seen() == before, "書く要求の途中では確定しない（延長はその要求の確定にまとめる）")
+check(ca.get("/api/hello").status_code == 200 and seen() > before, "読む要求では、使った時刻を書き換えて延ばす")
 r = post(ca, "/api/account/session", {"days": 0})
 check(r.status_code == 200 and "Expires" not in r.headers.get("Set-Cookie", "x"), "「毎回」はブラウザーを閉じると消えるクッキー")
 db.execute("UPDATE sessions SET last_seen=last_seen-2*86400 WHERE user_id=?", (alice_id,))
@@ -319,6 +333,14 @@ check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": ra
 db.execute("DELETE FROM auth_log WHERE event='fail:recover'")  # ネットワークの分だけ消す（ID の分は残す）
 db.commit()
 check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc_new), **solve_pow(cr)}).status_code == 429, "同じユーザーIDへの失敗が続くと、そのIDの復旧を止める")
+db.execute("DELETE FROM auth_log WHERE event LIKE 'fail:recover%'")
+db.commit()
+easy = solve_pow(cr)  # 攻撃が増える前に取った、易しい問題
+db.executemany("INSERT INTO auth_log(at,event,net) VALUES(strftime('%s','now'),'fail:recover',?)", [(f"10.9.{i}.0/24",) for i in range(50)])
+db.commit()
+r = post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(new_rcode()), **easy})
+check(r.status_code == 400 and r.get_json().get("pow"), "難しくなったあとは、前に取った易しい問題では通らない")
+check(cr.get("/api/auth/pow").get_json()["bits"] == 19, "（失敗が1時間に50回で、+3ビット）")
 db.execute("DELETE FROM auth_log WHERE event LIKE 'fail:recover%'")
 db.commit()
 
@@ -518,6 +540,7 @@ d = r.get_json()
 check(r.status_code == 200 and any(x["event"] == "fail:recover" for x in d["items"]) and d["last24h"]["fail:recover"] >= 1,
       "管理者は、復旧の失敗などの気をつけたい記録と、24時間の失敗の数を見られる")
 check(all(not (x["net"] or "").startswith("uid:") for x in d["items"]), "管理者の記録にも、ユーザーIDの照合用の値は出さない")
+check(not any(x["event"] == "fail:recover:id" for x in d["items"]), "管理者の記録で、復旧の失敗1回を2行に出さない")
 
 # 前の版の DB（記録にブラウザーの名乗りの欄がない）も、起動すると欄が足される
 OLD = os.path.join(TMP, "old-db")

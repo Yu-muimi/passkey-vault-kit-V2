@@ -75,7 +75,10 @@
     for (const it of data.items) {
       const bad = it.event.startsWith('fail') || it.event === 'secret:changed';
       const li = el('li', { class: 'log-item' + (bad ? ' bad' : '') });
-      li.append(el('span', { class: 'log-what', text: (PK.LOG_LABEL[it.event] || it.event) + (it.user ? `（${it.user}）` : '') }),
+      // 退会した人の完全な削除は「purge:人数」で残る
+      const purged = /^purge:(\d+)$/.exec(it.event);
+      const what = purged ? `退会した人を完全に削除（${purged[1]} 人）` : (PK.LOG_LABEL[it.event] || it.event);
+      li.append(el('span', { class: 'log-what', text: what + (it.user ? `（${it.user}）` : '') }),
         el('span', { class: 'log-meta', text: [PK.fmtWhen(it.at), it.device, it.net].filter(Boolean).join(' ・ ') }));
       list.appendChild(li);
     }

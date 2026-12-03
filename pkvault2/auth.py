@@ -302,7 +302,8 @@ def touch():
     apply_days(days_of(r))
     if epoch() - int(r["last_seen"]) >= TOUCH_EVERY:
         db().execute("UPDATE sessions SET last_seen=? WHERE id=?", (epoch(), r["id"]))
-        db().commit()
+        if request.method in SAFE:  # 書く要求なら、その要求の確定にまとめる（途中で鍵を手放さない）
+            db().commit()
         session["t"] = epoch()  # クッキーを作り直して、端末側の期限も延ばす
 
 
@@ -677,7 +678,7 @@ def recover():
         return jsonify(error="ただいま復旧の受付を一時止めています。しばらくしてからお試しください。"), 503
     if count("fail:recover", 900, net) >= c.recover_net_15min or count("fail:recover", 86400, net) >= c.recover_net_day:
         return jsonify(error=TOO_MANY), 429
-    if not ids.pow_ok(db(), d.get("pow_token"), d.get("pow_nonce"), c.pow_bits):
+    if not ids.pow_ok(db(), d.get("pow_token"), d.get("pow_nonce"), pow_bits()):
         db().commit()
         return jsonify(error="確認の計算が合いませんでした。もう一度お試しください。", pow=True), 400
     uid_h = ids.uid_lookup_hash(jstr(d, "user_id", 64))
@@ -814,7 +815,7 @@ OWN_EVENTS = ("login", "register", "setup", "recovery:start", "recovery:done", "
               "passkey:add:pending", "passkey:delete", "device:logout", "logout-others", "withdraw", "withdraw:cancel",
               "account:rename", "uid:reassign")
 # 管理者に見せる、気をつけたい記録
-WATCH_EVENTS = ("recovery:start", "recovery:done", "recovery:regen", "fail:recover", "fail:recover:id", "fail",
+WATCH_EVENTS = ("recovery:start", "recovery:done", "recovery:regen", "fail:recover", "fail",
                 "secret:changed", "uid:reassign", "admin:ban", "admin:unban", "admin:delete", "withdraw", "setup")
 
 
@@ -901,7 +902,7 @@ def withdraw():
 @guard()
 def set_session_days():
     days = body().get("days")
-    if days not in cfg().session_choices or isinstance(days, bool):
+    if type(days) is not int or days not in cfg().session_choices:
         return jsonify(error="選べる期間から選んでください。"), 400
     u = user_row(g.user["id"])
     if days_of(u) == 0 and days > 0 or days > days_of(u) > 0:  # 延ばすときは、パスキーで確かめてから
@@ -969,6 +970,7 @@ def add_finish():
     try:
         if not is_security_key(cred):
             _pid, name = store_passkey(uid, cred, v)
+            log("passkey:add", uid)
             db().commit()
             return jsonify(ok=True, name=name)
         # 物理のセキュリティキーは2本必須：1本目は「保留」にして、2本目を登録したら両方を使えるようにする
@@ -1006,6 +1008,7 @@ def delete_passkey():
     own = pid == session_row()["passkey_id"]
     db().execute("DELETE FROM passkeys WHERE id=? AND user_id=?", (pid, g.user["id"]))
     db().execute("DELETE FROM sessions WHERE passkey_id=?", (pid,))  # そのパスキーでログインしていた端末の割符も消す
+    log("passkey:delete", g.user["id"])
     db().commit()
     if own:
         session.clear()
