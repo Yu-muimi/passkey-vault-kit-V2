@@ -19,7 +19,7 @@
     back: 'chevron-left', plus: 'plus', more: 'ellipsis', edit: 'pen', trash: 'trash-can', key: 'key', finger: 'fingerprint',
     qr: 'qrcode', phone: 'mobile-screen', laptop: 'laptop', tablet: 'tablet-screen-button', cloud: 'cloud',
     logout: 'right-from-bracket', check: 'check', x: 'xmark', alert: 'triangle-exclamation', reload: 'arrows-rotate',
-    user: 'user', 'user-plus': 'user-plus', copy: 'copy', download: 'download', lifebuoy: 'life-ring', eye: 'eye', 'eye-off': 'eye-slash', usb: 'plug', 'user-x': 'user-xmark', users: 'users', shield: 'shield-halved', ban: 'ban', unban: 'circle-check',
+    user: 'user', 'user-plus': 'user-plus', copy: 'copy', lifebuoy: 'life-ring', eye: 'eye', 'eye-off': 'eye-slash', usb: 'plug', 'user-x': 'user-xmark', users: 'users', shield: 'shield-halved', ban: 'ban', unban: 'circle-check',
   };
   function icon(name, cls) {
     return `<i class="fa-solid fa-${FA[name] || name} ico${cls ? ' ' + cls : ''}" aria-hidden="true"></i>`;
@@ -315,17 +315,17 @@
   }
   /** ユーザーIDと復旧キーを見せる枠（ログイン画面とダイアログの両方で使う）。
    *  控えるかどうかは本人が決める（強制しない・「控えましたか？」の確認も求めない）。伝えるのは最初に1回、短く正直に。
-   *  控えた内容を確かめたい人のために、最後の4文字の照合を任意で置く。「次へ」で onDone() */
+   *  控えた内容を確かめたい人のために、最後の4文字の照合を任意で置く。「次へ」で onDone()
+   *  ファイルの書き出しは置かない（どこに・どんな形で控えるかは本人が選ぶ。コピーは書き写す手間を減らすだけ） */
   function recoveryBox(userId, code, onDone, { doneLabel = '次へ' } = {}) {
     const wrap = el('div', { class: 'rk' });
-    const fileText = `ユーザーID: ${userId}\n復旧キー: ${code}\n\nパスキーをすべてなくしたとき、この2つでアカウントを取り戻せます。\n復旧キーを入力するのは、復旧の画面だけです。運営者が復旧キーを尋ねることはありません。尋ねられたら詐欺です。\n大事なアカウントなら、ユーザーIDと復旧キーを別々の場所に控えると、より安全です。\n`;
+    const copyText = `ユーザーID: ${userId}\n復旧キー: ${code}\n\nパスキーをすべてなくしたとき、この2つでアカウントを取り戻せます。\n復旧キーを入力するのは、復旧の画面だけです。運営者が復旧キーを尋ねることはありません。尋ねられたら詐欺です。\n大事なアカウントなら、ユーザーIDと復旧キーを別々の場所に控えると、より安全です。\n`;
     wrap.innerHTML = `
       <p class="rk-lead"><b>すべての鍵（パスキーと、この復旧キー）をなくすと、運営者にも戻せません。</b>パスキーをほかの端末にも登録しておけば、復旧キーの出番はまずありません。控えるかどうかは、あなたが決めてください。</p>
       <div class="rk-row"><span class="rk-label">ユーザーID</span><output class="rk-val">${esc(userId)}</output></div>
       <div class="rk-row"><span class="rk-label">復旧キー（この画面でだけ表示）</span><output class="rk-val rk-code">${esc(code)}</output></div>
       <div class="rk-tools">
         <button type="button" class="rk-btn" data-act="copy">${icon('copy')}<span>コピー</span></button>
-        <button type="button" class="rk-btn" data-act="save">${icon('download')}<span>ファイルに保存</span></button>
       </div>
       <p class="rk-note">${icon('shield')}<span>運営者が復旧キーを尋ねることはありません。入力するのは復旧の画面だけです。尋ねられたら詐欺です。</span></p>
       <details class="rk-verify">
@@ -352,13 +352,7 @@
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); check(); } });
     wrap.querySelector('[data-act="done"]').addEventListener('click', () => onDone());
     wrap.querySelector('[data-act="copy"]').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(fileText); say('コピーしました。'); } catch (_) { say('コピーできませんでした。手で書き写してください。', true); }
-    });
-    wrap.querySelector('[data-act="save"]').addEventListener('click', () => {
-      const a = el('a', { href: URL.createObjectURL(new Blob([fileText], { type: 'text/plain' })), download: 'recovery-key.txt' });
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      say('ファイルに保存しました。');
+      try { await navigator.clipboard.writeText(copyText); say('コピーしました。'); } catch (_) { say('コピーできませんでした。手で書き写してください。', true); }
     });
     return wrap;
   }

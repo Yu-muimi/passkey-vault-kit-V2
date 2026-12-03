@@ -21,9 +21,11 @@ It ships with ready-to-use pages (sign-in, a signed-in page, an account dialog a
 - The first admin is created with a setup code: on start, a one-time code is written to `data/setup-code.txt` on the server.
   Whoever registers with it becomes the admin, and the file is deleted.
 - After that, anyone can sign up with a free-form user name (up to 20 characters). Regular accounts never see the admin page.
-- User ID: a unique 12-character ID (`XXXX-XXXX-XXXX`) is assigned automatically. It is masked in the account dialog until the eye button is pressed.
+- User ID: a unique 12-character ID (`XXXX-XXXX-XXXX`) is assigned automatically. It identifies the account in place of an email address (it is never used for contact);
+  knowing it alone is not enough to sign in or recover. Because it is one half of the recovery pair, it is masked in the account dialog until the eye button is pressed.
 - Recovery key: at sign-up, the browser generates a 24-character recovery key and shows it once. Saving it is up to the user
-  (nothing forces it; an optional check of the last four characters is offered). If every passkey is lost,
+  (nothing forces it; an optional check of the last four characters is offered).
+  Only a copy button is provided, never a file download: where and how to keep it (paper, a password manager, …) is the user's choice. If every passkey is lost,
   the user ID plus the recovery key lets the user enroll a new passkey. The recovery key itself never reaches the server.
 - Account dialog: change the user name; choose how long to stay signed in (every time / 1 / 7 / 30 days, default 1 day; extending
   requires a passkey check); add and remove passkeys; list signed-in devices, sign out one device or all other devices;
