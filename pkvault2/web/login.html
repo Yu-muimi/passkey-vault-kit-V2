@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="/vendor/fontawesome/css/fontawesome.min.css?v=7.3.1">
   <link rel="stylesheet" href="/vendor/fontawesome/css/solid.min.css?v=7.3.1">
-  <link rel="stylesheet" href="/css/login.css?v=4">
+  <link rel="stylesheet" href="/css/login.css?v=5">
 </head>
 <body class="login-body">
   <!-- test -->
@@ -43,6 +43,7 @@
       <label class="label" for="reg-name">ユーザー名</label>
       <input class="field" id="reg-name" type="text" placeholder="表示する名前" autocomplete="nickname" spellcheck="false" maxlength="20">
       <p class="hint">20文字まで。ほかの人と同じでもかまいません。ユーザーIDは自動で付きます。</p>
+      <p class="notice">パスキーと復旧キー（このあと表示）をすべてなくすと、運営者にも戻せません。</p>
       <button class="primary" id="reg-go" type="button"><i data-i="key"></i><span>パスキーを作る</span></button>
       <div class="links"><button class="link" data-back type="button">ログインに戻る</button></div>
     </div>
@@ -52,14 +53,16 @@
       <p class="hint center">はじめての設定です。サーバーの <code>setup-code.txt</code> に書かれた初期設定コードとユーザー名を入れて、この端末にパスキーを作ります。登録した人が管理者になります。</p>
       <input class="field code" id="setup-code" type="text" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" aria-label="初期設定コード">
       <input class="field" id="setup-name" type="text" placeholder="ユーザー名" autocomplete="nickname" spellcheck="false" maxlength="20" aria-label="ユーザー名">
+      <p class="notice">パスキーと復旧キー（このあと表示）をすべてなくすと、運営者にも戻せません。</p>
       <button class="primary" id="setup-go" type="button"><i data-i="key"></i><span>パスキーを作る</span></button>
     </div>
 
-    <!-- 復旧（ユーザーID＋復旧コード） -->
+    <!-- 復旧（ユーザーID＋復旧キー） -->
     <div class="panel" id="panel-recover" hidden>
-      <p class="hint center">登録のときに控えたユーザーIDと復旧コードを入れると、新しいパスキーを作り直せます。</p>
+      <p class="hint center">登録のときに控えたユーザーIDと復旧キーを入れると、新しいパスキーを作り直せます。</p>
       <input class="field code" id="rec-id" type="text" placeholder="ユーザーID" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="20" aria-label="ユーザーID">
-      <input class="field code" id="rec-code" type="text" placeholder="復旧コード" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-label="復旧コード">
+      <input class="field code" id="rec-code" type="text" placeholder="復旧キー" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-label="復旧キー">
+      <p class="notice">復旧キーを入力するのは、この画面だけです。運営者が復旧キーを尋ねることはありません。</p>
       <button class="primary" id="rec-go" type="button"><i data-i="lifebuoy"></i><span>確かめる</span></button>
       <div class="links"><button class="link" data-back type="button">ログインに戻る</button></div>
     </div>
@@ -71,7 +74,7 @@
       <div class="links"><button class="link" id="rec-cancel" type="button">やめる</button></div>
     </div>
 
-    <!-- ユーザーIDと復旧コードを控える -->
+    <!-- ユーザーIDと復旧キーを見せる（控えるかどうかは本人が決める） -->
     <div class="panel" id="panel-keep" hidden></div>
 
     <div class="panel" id="panel-unavailable" hidden>
@@ -82,7 +85,7 @@
   </main>
   <!-- developed by Yu-muimi (https://github.com/Yu-muimi) -->
   <footer class="credit">developed by Yu-muimi</footer>
-  <script src="/js/common.js?v=4"></script>
-  <script src="/js/login.js?v=3"></script>
+  <script src="/js/common.js?v=5"></script>
+  <script src="/js/login.js?v=4"></script>
 </body>
 </html>

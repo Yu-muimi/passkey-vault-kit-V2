@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Yu-muimi
 # passkey-vault-kit-V2 — https://github.com/Yu-muimi （ライセンスの全文は LICENSE）
-"""試験の道具：ソフトウェアで模したパスキー（attestation: none, ES256）と、端末と同じ形の復旧コード"""
+"""試験の道具：ソフトウェアで模したパスキー（attestation: none, ES256）と、端末と同じ形の復旧キー"""
 import base64
 import hashlib
 import json
@@ -62,13 +62,13 @@ ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
 def new_rcode():
-    """端末（common.js の recovery.newCode）と同じ形の復旧コード"""
+    """端末（common.js の recovery.newCode）と同じ形の復旧キー"""
     raw = "".join(ALPHA[b % 32] for b in os.urandom(24))
     return "-".join(raw[i:i + 4] for i in range(0, 24, 4))
 
 
 def rauth(code):
-    """端末（common.js の recovery.auth）と同じ確認用の値：HKDF-SHA256(復旧コード, salt=pkvault2, info=recovery/auth)"""
+    """端末（common.js の recovery.auth）と同じ確認用の値：HKDF-SHA256(復旧キー, salt=pkvault2, info=recovery/auth)"""
     norm = "".join(ch for ch in code.upper() if ch.isalnum())
     return HKDF(algorithm=hashes.SHA256(), length=32, salt=b"pkvault2", info=b"recovery/auth").derive(norm.encode()).hex()
 

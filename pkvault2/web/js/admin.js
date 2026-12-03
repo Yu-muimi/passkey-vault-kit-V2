@@ -61,5 +61,26 @@
       list.appendChild(li);
     }
   }
+  async function loadLog() {
+    let data;
+    try { data = await api('/api/admin/log'); } catch (e) { return; }
+    const c = data.last24h;
+    // 数ごとに改行しない（行の頭に「・」が来ないよう、区切りは前の数に付ける）
+    const parts = [`ログイン・初期設定の失敗 ${c.fail} 件`, `復旧の失敗 ${c['fail:recover']} 件`, `復旧 ${c['recovery:done']} 件`];
+    const sum = $('#log-sum');
+    sum.replaceChildren(el('span', { class: 'nw', text: 'この24時間：' }));
+    parts.forEach((t, i) => { sum.append(el('span', { class: 'nw', text: t + (i < parts.length - 1 ? ' ・' : '') }), ' '); });
+    const list = $('#log');
+    list.innerHTML = '';
+    for (const it of data.items) {
+      const bad = it.event.startsWith('fail') || it.event === 'secret:changed';
+      const li = el('li', { class: 'log-item' + (bad ? ' bad' : '') });
+      li.append(el('span', { class: 'log-what', text: (PK.LOG_LABEL[it.event] || it.event) + (it.user ? `（${it.user}）` : '') }),
+        el('span', { class: 'log-meta', text: [PK.fmtWhen(it.at), it.device, it.net].filter(Boolean).join(' ・ ') }));
+      list.appendChild(li);
+    }
+    if (!data.items.length) list.appendChild(el('li', { class: 'log-item', text: 'まだ記録はありません' }));
+  }
   load();
+  loadLog();
 })();

@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/vendor/fontawesome/css/fontawesome.min.css?v=7.3.1">
   <link rel="stylesheet" href="/vendor/fontawesome/css/solid.min.css?v=7.3.1">
   <link rel="stylesheet" href="/css/app.css?v=3">
-  <link rel="stylesheet" href="/css/home.css?v=5">
+  <link rel="stylesheet" href="/css/home.css?v=6">
 </head>
 <body>
   <!-- test -->
@@ -33,10 +33,17 @@
     </section>
     <ul class="pk-list" id="users"></ul>
     <p class="note">利用停止にすると、その人のすべての端末のログインが切れ、ログインできなくなります。削除すると、パスキーもすべて消えて元に戻せません。管理者は止めることも消すこともできません。</p>
+    <p class="note">管理者にも、だれかのパスキーを足したり、復旧キーを作り直したりすることはできません（運営者は復旧の合鍵を持たない作りです）。</p>
+    <section class="admin-sec">
+      <h2>気をつけたい記録</h2>
+      <p class="num log-sum" id="log-sum"></p>
+      <ul class="log-list" id="log"></ul>
+      <p class="note">復旧・失敗・サーバー秘密鍵の入れ替わりなどの最新200件です。失敗が急に増えたら、総当たりの攻撃を疑ってください。</p>
+    </section>
   </main>
   <!-- developed by Yu-muimi (https://github.com/Yu-muimi) -->
   <footer class="credit">developed by Yu-muimi</footer>
-  <script src="/js/common.js?v=4"></script>
-  <script src="/js/admin.js?v=3"></script>
+  <script src="/js/common.js?v=5"></script>
+  <script src="/js/admin.js?v=4"></script>
 </body>
 </html>

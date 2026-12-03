@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Yu-muimi
 # passkey-vault-kit-V2 — https://github.com/Yu-muimi （ライセンスの全文は LICENSE）
-"""ユーザーID・復旧コードの照合・作業証明
+"""ユーザーID・復旧キーの照合・作業証明
 
 developed by Yu-muimi (https://github.com/Yu-muimi)
 
 - ユーザーID：英数字12文字（32種×12＝60ビット）。重ならないものを付ける。照合はサーバー秘密鍵つき HMAC、表示用は暗号化して持つ
-- 復旧コード：端末で作る24文字（120ビット）。サーバーに届くのは、そこから端末で作った「確認用の値」だけ。
+- 復旧キー：端末で作る24文字（120ビット）。サーバーに届くのは、そこから端末で作った「確認用の値」だけ。
   サーバーはそれを HMAC(サーバー秘密鍵から作った鍵, ユーザーごとのソルト＋値) にして保存する
 - 作業証明：復旧の総当たりを重くする（正しい人は1回だけなので負担は小さい）
 """
@@ -24,7 +24,7 @@ from .store import epoch
 
 ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # 0/O・1/I など紛らわしい字を除いた32文字
 UID_LEN = 12
-AUTH_RE = re.compile(r"^[0-9a-f]{64}$")           # 復旧コードから端末で作った確認用の値
+AUTH_RE = re.compile(r"^[0-9a-f]{64}$")           # 復旧キーから端末で作った確認用の値
 
 
 def subkey(label):
@@ -72,8 +72,8 @@ def assign_user_id(conn, uid):
 
 def user_code(row, conn=None):
     """表示用のユーザーID。サーバー秘密鍵（secret.key）を作り直したあとなどで読めないときは、
-    conn があれば新しいユーザーIDを付け直し、使えなくなった復旧コード（前の鍵で作った照合の値）も消す。
-    付け直したことは、アカウント画面の「復旧コードを作り直してください」で本人に伝わる"""
+    conn があれば新しいユーザーIDを付け直し、使えなくなった復旧キー（前の鍵で作った照合の値）も消す。
+    付け直したことは、アカウント画面の「復旧キーを作り直してください」で本人に伝わる"""
     if not row:
         return ""
     try:
@@ -89,14 +89,14 @@ def user_code(row, conn=None):
     return code
 
 
-# ---------------------------------------------------------------- 復旧コード
+# ---------------------------------------------------------------- 復旧キー
 
 def recovery_digest(salt, auth):
     return hmac.new(subkey("recovery"), f"{salt}:{auth}".encode(), hashlib.sha256).hexdigest()
 
 
 def put_recovery(conn, uid, auth, now_text):
-    """新しい復旧コード（の確認用の値）を預かる。前のコードは使えなくなる"""
+    """新しい復旧キー（の確認用の値）を預かる。前の復旧キーは使えなくなる"""
     salt = secrets.token_hex(16)
     conn.execute("UPDATE users SET recovery_hash=?, recovery_salt=?, recovery_created=? WHERE id=?",
                  (recovery_digest(salt, auth), salt, now_text, uid))

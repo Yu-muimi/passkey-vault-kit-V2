@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from flask import Flask  # noqa: E402
 
 from pkvault2 import Config, PasskeyKit  # noqa: E402
-from softauth import SoftAuthenticator, b64, new_rcode, rauth, solve_pow  # noqa: E402
+from softauth import SoftAuthenticator, b64, new_rcode, rauth, solve_pow, unb64  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="pkvault2-test-")
 passed = 0
@@ -49,7 +49,7 @@ def make_app(data, **kw):
     return app
 
 
-CODES = {}  # 名前 → (ユーザーID, 復旧コード)
+CODES = {}  # 名前 → (ユーザーID, 復旧キー)
 
 
 def post(c, path, data=None, **kw):
@@ -138,7 +138,7 @@ check(post(c, "/api/auth/setup/finish", {"credential": admin.create(r.get_json()
       "生体認証・PIN なしのパスキーは登録できない")
 r = post(c, "/api/auth/setup/options", {"code": code, "name": "admin"})
 check(post(c, "/api/auth/setup/finish", {"credential": admin.create(r.get_json())}).status_code == 400,
-      "復旧コードの確認用の値がなければ登録しない")
+      "復旧キーの確認用の値がなければ登録しない")
 check(SETUP.exists(), "失敗したらコードは残る")
 # 同時に2人：準備は2人とも通っても、管理者になれるのは1人だけ
 c2 = app.test_client()
@@ -279,14 +279,14 @@ db.commit()
 check(not state(ca)["loggedIn"], "使い続けていても90日で再ログイン")
 login(ca, alice)
 
-# ---------------------------------------------------------------- 復旧（ユーザーID＋復旧コード）
+# ---------------------------------------------------------------- 復旧（ユーザーID＋復旧キー）
 uid_a, rc_a = CODES["alice"]
 cr = app.test_client()
 check(post(cr, "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc_a)}).status_code == 400, "作業証明がなければ受け付けない")
-check(post(cr, "/api/auth/recover", {"user_id": uid_a, "auth": rauth(new_rcode()), **solve_pow(cr)}).status_code == 401, "違う復旧コードは通らない")
+check(post(cr, "/api/auth/recover", {"user_id": uid_a, "auth": rauth(new_rcode()), **solve_pow(cr)}).status_code == 401, "違う復旧キーは通らない")
 pw = solve_pow(cr)
 r = post(cr, "/api/auth/recover", {"user_id": uid_a.lower().replace("-", ""), "auth": rauth(rc_a.lower()), **pw})
-check(r.status_code == 200 and r.get_json()["name"] == "alice", "ユーザーID＋復旧コードで復旧モードに入れる（大文字・区切りは問わない）")
+check(r.status_code == 200 and r.get_json()["name"] == "alice", "ユーザーID＋復旧キーで復旧モードに入れる（大文字・区切りは問わない）")
 check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc_a), **pw}).status_code == 400, "同じ作業証明は使い回せない")
 st = state(cr)
 check(st["recovery"] and not st["loggedIn"], "復旧モードはログインではない")
@@ -296,16 +296,16 @@ opts = post(cr, "/api/recovery/passkey/options").get_json()
 check(len(opts["excludeCredentials"]) == 1, "復旧のパスキーも、本人の登録済みのものは二重に登録させない")
 alice3 = SoftAuthenticator()
 r = post(cr, "/api/recovery/passkey/finish", {"credential": SoftAuthenticator().create(opts)})
-check(r.status_code == 400, "新しい復旧コードがなければ登録しない")
+check(r.status_code == 400, "新しい復旧キーがなければ登録しない")
 opts = post(cr, "/api/recovery/passkey/options").get_json()
 rc_new = new_rcode()
 r = post(cr, "/api/recovery/passkey/finish", {"credential": alice3.create(opts), "recovery_auth": rauth(rc_new)})
 check(r.status_code == 200 and r.get_json()["user_id"] == uid_a and state(cr)["loggedIn"], "新しいパスキーを作るとログインできる（ユーザーIDは同じ）")
 check(not state(ca)["loggedIn"], "復旧したら、ほかの端末はすべてログアウト")
 check(login(app.test_client(), alice3).status_code == 200, "新しいパスキーでログインできる")
-check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc_a), **solve_pow(cr)}).status_code == 401, "使った復旧コードはもう使えない")
+check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc_a), **solve_pow(cr)}).status_code == 401, "使った復旧キーはもう使えない")
 cr2 = app.test_client()
-check(post(cr2, "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc_new), **solve_pow(cr2)}).status_code == 200, "新しい復旧コードで入れる")
+check(post(cr2, "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc_new), **solve_pow(cr2)}).status_code == 200, "新しい復旧キーで入れる")
 with cr2.session_transaction():
     pass
 db.execute("UPDATE sessions SET created=created-901 WHERE scope='recovery'")
@@ -315,14 +315,14 @@ db.execute("DELETE FROM auth_log WHERE event LIKE 'fail:recover%'")
 db.commit()
 res = [post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(new_rcode()), **solve_pow(cr)}).status_code for _ in range(5)]
 check(res == [401] * 5, "（同じネットワークから15分に5回まで）")
-check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc_new), **solve_pow(cr)}).status_code == 429, "失敗が続くと、正しいコードでも待たせる")
+check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc_new), **solve_pow(cr)}).status_code == 429, "失敗が続くと、正しい復旧キーでも待たせる")
 db.execute("DELETE FROM auth_log WHERE event='fail:recover'")  # ネットワークの分だけ消す（ID の分は残す）
 db.commit()
 check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc_new), **solve_pow(cr)}).status_code == 429, "同じユーザーIDへの失敗が続くと、そのIDの復旧を止める")
 db.execute("DELETE FROM auth_log WHERE event LIKE 'fail:recover%'")
 db.commit()
 
-# 復旧コードを作り直す
+# 復旧キーを作り直す
 cn = app.test_client()
 login(cn, alice3)
 old_check(cn)
@@ -330,9 +330,9 @@ rc3 = new_rcode()
 check(post(cn, "/api/account/recovery", {"auth": rauth(rc3)}).status_code == 403, "作り直す前に、パスキーで確かめる")
 login(cn, alice3)
 check(post(cn, "/api/account/recovery", {"auth": "xyz"}).status_code == 400, "確認用の値の形が違えば断る")
-check(post(cn, "/api/account/recovery", {"auth": rauth(rc3)}).get_json()["user_id"] == uid_a, "復旧コードを作り直せる")
-check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc_new), **solve_pow(cr)}).status_code == 401, "前の復旧コードは使えなくなる")
-check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc3), **solve_pow(cr)}).status_code == 200, "新しい復旧コードが使える")
+check(post(cn, "/api/account/recovery", {"auth": rauth(rc3)}).get_json()["user_id"] == uid_a, "復旧キーを作り直せる")
+check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc_new), **solve_pow(cr)}).status_code == 401, "前の復旧キーは使えなくなる")
+check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc3), **solve_pow(cr)}).status_code == 200, "新しい復旧キーが使える")
 db.execute("UPDATE users SET banned=1 WHERE id=?", (alice_id,))
 db.commit()
 check(post(app.test_client(), "/api/auth/recover", {"user_id": uid_a, "auth": rauth(rc3), **solve_pow(cr)}).status_code == 403, "利用停止の人は復旧できない")
@@ -481,6 +481,59 @@ check(cp.get("/api/auth/state", base_url="http://localhost").get_json()["availab
 r = cp.post("/api/auth/passkey/options", json={}, base_url="https://app.example.com")
 check("Secure" in r.headers.get("Set-Cookie", "") and "HttpOnly" in r.headers.get("Set-Cookie", ""), "本番のクッキーは Secure・HttpOnly")
 
+# ---------------------------------------------------------------- ログインの記録（本人）・気をつけたい記録（管理者）
+db.execute("DELETE FROM auth_log WHERE event LIKE 'fail%' OR event='register'")
+db.commit()
+eve, mal = SoftAuthenticator(), SoftAuthenticator()
+ce = app.test_client()
+check(register(ce, eve, "eve").status_code == 200, "（記録の試し：本人）")
+cm = app.test_client()
+check(register(cm, mal, "mallory").status_code == 200, "（記録の試し：ほかの人）")
+uid_e, rc_e = CODES["eve"]
+login(app.test_client(), eve)
+cx2 = app.test_client()
+check(post(cx2, "/api/auth/recover", {"user_id": uid_e, "auth": rauth(new_rcode()), **solve_pow(cx2)}).status_code == 401, "（だれかが eve の復旧を試して失敗）")
+r = ce.get("/api/account/log", headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0"})
+items = r.get_json()["items"]
+events = [x["event"] for x in items]
+check(r.status_code == 200 and "register" in events and events.count("login") >= 1, "本人は自分のログインの記録を見られる")
+check("recovery:failed" in events, "本人のユーザーIDへの復旧の失敗（だれかが試した）も、本人の記録に出る")
+failed = next(x for x in items if x["event"] == "recovery:failed")
+check(failed["net"] == "" and failed["device"] == "", "失敗の記録には、試した側の接続元や端末を出さない")
+check(all(x["net"] for x in items if x["event"] != "recovery:failed"), "本人の操作の記録には、接続元が出る")
+check(r.get_json()["keep_days"] == 400, "記録を残す日数（400日）も返す")
+m_events = [x["event"] for x in cm.get("/api/account/log").get_json()["items"]]
+check("recovery:failed" not in m_events, "ほかの人の記録（eve への復旧の失敗）は見えない")
+check(app.test_client().get("/api/account/log").status_code == 401, "ログインしていなければ記録は見えない")
+ce_ua = app.test_client()
+login(ce_ua, eve)
+ce_ua.post("/api/auth/logout", json={}, headers={"User-Agent": "Mozilla/5.0 (iPhone) Safari/605.1"})
+rows = db.execute("SELECT ua FROM auth_log WHERE user_id=(SELECT id FROM users WHERE name='eve') AND ua<>''").fetchall()
+check(len(rows) >= 1, "記録にブラウザーの名乗りを残す")
+check(cm.get("/api/admin/log").status_code == 404, "一般のアカウントは管理者の記録を見られない")
+admin_cid = unb64(db.execute("SELECT id FROM passkeys WHERE user_id=1 ORDER BY created LIMIT 1").fetchone()[0])
+check(login(c, admin, cid=admin_cid).status_code == 200, "（管理者でログイン）")
+r = c.get("/api/admin/log")
+d = r.get_json()
+check(r.status_code == 200 and any(x["event"] == "fail:recover" for x in d["items"]) and d["last24h"]["fail:recover"] >= 1,
+      "管理者は、復旧の失敗などの気をつけたい記録と、24時間の失敗の数を見られる")
+check(all(not (x["net"] or "").startswith("uid:") for x in d["items"]), "管理者の記録にも、ユーザーIDの照合用の値は出さない")
+
+# 前の版の DB（記録にブラウザーの名乗りの欄がない）も、起動すると欄が足される
+OLD = os.path.join(TMP, "old-db")
+os.makedirs(OLD)
+o = sqlite3.connect(os.path.join(OLD, "pkvault2.db"))
+o.execute("CREATE TABLE auth_log(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, event TEXT NOT NULL, user_id INTEGER, net TEXT NOT NULL DEFAULT '')")
+o.execute("INSERT INTO auth_log(at,event,net) VALUES(strftime('%s','now'),'login','1.2.3.4')")
+o.commit()
+o.close()
+make_app(OLD)
+o = sqlite3.connect(os.path.join(OLD, "pkvault2.db"))
+cols = [r[1] for r in o.execute("PRAGMA table_info(auth_log)")]
+check("ua" in cols and o.execute("SELECT COUNT(*) FROM auth_log WHERE event='login'").fetchone()[0] == 1,
+      "前の版の DB には、記録をそのまま残して欄だけを足す")
+o.close()
+
 # secret.key を作り直したとき（漏れたかもしれないときの対処）
 RD = os.path.join(TMP, "rotate")
 appr = make_app(RD)
@@ -500,7 +553,7 @@ c_new = appr2.test_client()
 check(login(c_new, rbob).status_code == 200, "パスキーはそのまま使える（サーバーには公開鍵しかない）")
 a = c_new.get("/api/account")
 check(a.status_code == 200 and a.get_json()["user_id"] and a.get_json()["user_id"] != old_uid and a.get_json()["recovery_created"] is None,
-      "読めなくなったユーザーIDは付け直し、使えない復旧コードは消す（アカウント画面がエラーにならない）")
+      "読めなくなったユーザーIDは付け直し、使えない復旧キーは消す（アカウント画面がエラーにならない）")
 new_uid = a.get_json()["user_id"]
 check(c_new.get("/api/account").get_json()["user_id"] == new_uid, "付け直したユーザーIDは次からも同じ")
 ca2 = appr2.test_client()
@@ -508,12 +561,12 @@ login(ca2, radmin)
 r = ca2.get("/api/admin/users")
 check(r.status_code == 200 and all(u["user_id"] for u in r.get_json()["users"]), "管理画面もエラーにならない（読めないユーザーIDは付け直す）")
 check(post(appr2.test_client(), "/api/auth/recover", {"user_id": old_uid, "auth": rauth(old_rc), **solve_pow(appr2.test_client())}).status_code == 401,
-      "前の鍵で作った復旧コードは使えない")
+      "前の鍵で作った復旧キーは使えない")
 rc_rot = new_rcode()
-check(post(c_new, "/api/account/recovery", {"auth": rauth(rc_rot)}).get_json()["user_id"] == new_uid, "復旧コードを作り直せる")
+check(post(c_new, "/api/account/recovery", {"auth": rauth(rc_rot)}).get_json()["user_id"] == new_uid, "復旧キーを作り直せる")
 crr = appr2.test_client()
 check(post(crr, "/api/auth/recover", {"user_id": new_uid, "auth": rauth(rc_rot), **solve_pow(crr)}).status_code == 200,
-      "新しいユーザーIDと、作り直した復旧コードで復旧できる")
+      "新しいユーザーIDと、作り直した復旧キーで復旧できる")
 
 check(sqlite3.connect(os.path.join(RD, "pkvault2.db")).execute("SELECT COUNT(*) FROM auth_log WHERE event='secret:changed'").fetchone()[0] == 1,
       "secret.key が入れ替わったことを認証ログに残す")

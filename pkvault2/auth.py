@@ -1,20 +1,20 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Yu-muimi
 # passkey-vault-kit-V2 — https://github.com/Yu-muimi （ライセンスの全文は LICENSE）
-"""ログインの窓口（パスキー・アカウント・ユーザーID・復旧コード・セッション・管理者）
+"""ログインの窓口（パスキー・アカウント・ユーザーID・復旧キー・セッション・管理者）
 
 developed by Yu-muimi (https://github.com/Yu-muimi)
 
 - 最初の1人は「初期設定コード」（data/setup-code.txt）を持つ人だけが登録でき、その人が管理者になる。登録が済むとファイルと窓口は消える
 - そのあとは、だれでもユーザー名（自由）を決めて新規登録できる。ユーザーID（英数字12文字・重ならない）は自動で付く
-- 登録のとき、端末で復旧コードを作って本人に控えてもらう。パスキーをすべてなくしたら、ユーザーID＋復旧コードで
-  「復旧モード」（15分・新しいパスキーの登録だけ）に入れる。登録が済むと復旧コードは作り直し、ほかの端末はログアウト
+- 登録のとき、端末で復旧キーを作って本人に見せる（控えるかどうかは本人が決める）。パスキーをすべてなくしたら、ユーザーID＋復旧キーで
+  「復旧モード」（15分・新しいパスキーの登録だけ）に入れる。登録が済むと復旧キーは作り直し、ほかの端末はログアウト
 - ログインはパスキーだけ（名前の入力なし）。この端末か、スマホのパスキー（QR）
 - ログインは「割符」方式：端末のクッキーには乱数の鍵だけ、サーバーの sessions 表にその指紋（SHA-256）と最後に使った時刻。
   ログインを保つ期間は本人が選ぶ（毎回・1日・7日・30日）。延ばすときはパスキーで確かめる。使えば、そこから延びる
 - 物理のセキュリティキーは2本必須：1本目は「保留」にして、2本目を登録したら両方を使えるようにする（1本だけだと、なくしたら困るため）
 - 退会：すぐにすべての端末をログアウトし、withdraw_days 日後に完全に削除。それまでにパスキーでログイン（か復旧）すれば取り消し
-- パスキーの追加・削除、期間を延ばす、復旧コードの作り直し、端末のログアウト、退会、管理者の操作の前は、
+- パスキーの追加・削除、期間を延ばす、復旧キーの作り直し、端末のログアウト、退会、管理者の操作の前は、
   10分以内にパスキーで確かめていること
 
   GET  /api/auth/state                    ログイン中か・初期設定が要るか・新規登録できるか・復旧モードか
@@ -23,12 +23,13 @@ developed by Yu-muimi (https://github.com/Yu-muimi)
   POST /api/auth/passkey/options|verify   ログイン（ログイン中なら本人確認）
   GET  /api/auth/pow                      復旧の作業証明の問題
   POST /api/auth/recover                  {user_id, auth, pow_token, pow_nonce} → 復旧モード
-  POST /api/recovery/passkey/options|finish  復旧モードで新しいパスキーを登録（finish で新しい復旧コードも預ける）
+  POST /api/recovery/passkey/options|finish  復旧モードで新しいパスキーを登録（finish で新しい復旧キーも預ける）
   POST /api/auth/logout
   GET  /api/account                       自分（ユーザー名・ユーザーID・ログインを保つ期間）
   POST /api/account/name                  {name}  ユーザー名を変える
   POST /api/account/session               {days}
-  POST /api/account/recovery              {auth}  復旧コードを作り直す
+  POST /api/account/recovery              {auth}  復旧キーを作り直す
+  GET  /api/account/log                   本人のログインの記録（本人のユーザーIDへの復旧の失敗も）
   GET  /api/account/devices               ログイン中の端末
   POST /api/account/devices/logout        {id}    1台だけログアウト
   POST /api/account/logout-others         この端末以外をすべてログアウト
@@ -37,6 +38,7 @@ developed by Yu-muimi (https://github.com/Yu-muimi)
   POST /api/passkeys/options|finish|delete|rename
   POST /api/passkeys/delete-security-keys セキュリティキーをまとめて削除（2本必須のため1本ずつ消せないとき）
   GET  /api/admin/users                   管理者だけ
+  GET  /api/admin/log                     気をつけたい記録（復旧・失敗・鍵の入れ替わりなど）
   POST /api/admin/users/status            {id, banned}
   POST /api/admin/users/delete            {id}
 """
@@ -86,7 +88,7 @@ TOO_MANY = "失敗が続いたので、数分待ってからもう一度お試�
 TOO_LONG = "時間がたちすぎました。もう一度お試しください。"
 NOT_REGISTERED = "このパスキーは登録されていません。"
 REAUTH = "先に今のパスキーで確かめてください。"
-NO_RECOVERY = "復旧コードを用意できませんでした。もう一度お試しください。"
+NO_RECOVERY = "復旧キーを用意できませんでした。もう一度お試しください。"
 
 
 # ---------------------------------------------------------------- 土台
@@ -155,8 +157,8 @@ def client_net():
 
 
 def log(event, uid=None, net=None):
-    db().execute("INSERT INTO auth_log(at,event,user_id,net) VALUES(?,?,?,?)",
-                 (epoch(), event, uid, client_net() if net is None else net))
+    db().execute("INSERT INTO auth_log(at,event,user_id,net,ua) VALUES(?,?,?,?,?)",
+                 (epoch(), event, uid, client_net() if net is None else net, (request.headers.get("User-Agent") or "")[:200]))
 
 
 def count(event, seconds, net=None):
@@ -468,7 +470,7 @@ def recovery_auth_of(d):
 
 
 def create_account(ch, d, is_admin):
-    """チャレンジに入れたユーザー名と識別子でアカウントを作り、パスキー・ユーザーID・復旧コードを用意してログインする。
+    """チャレンジに入れたユーザー名と識別子でアカウントを作り、パスキー・ユーザーID・復旧キーを用意してログインする。
     成功なら (None, ユーザーID)、失敗なら (応答, None)"""
     auth = recovery_auth_of(d)
     if not auth:
@@ -652,7 +654,7 @@ def logout():
     return jsonify(ok=True)
 
 
-# ---------------------------------------------------------------- 復旧（ユーザーID＋復旧コード）
+# ---------------------------------------------------------------- 復旧（ユーザーID＋復旧キー）
 
 def pow_bits():
     """攻撃が増えるほど作業証明を難しくする"""
@@ -668,7 +670,7 @@ def pow_challenge():
 
 @bp.post("/api/auth/recover")
 def recover():
-    """ユーザーID＋復旧コードで「復旧モード」に入る。できるのは新しいパスキーの登録だけ（15分）"""
+    """ユーザーID＋復旧キーで「復旧モード」に入る。できるのは新しいパスキーの登録だけ（15分）"""
     c, d, net = cfg(), body(), client_net()
     # 1) 大規模な攻撃中は受付を止める  2) ネットワーク単位の制限  3) 作業証明  4) ID 単位の制限
     if count("fail:recover", 3600) >= c.recover_global_hour:
@@ -686,7 +688,7 @@ def recover():
     u = db().execute("SELECT * FROM users WHERE uid_hash=?", (uid_h,)).fetchone()
     if not ids.recovery_ok(u, jstr(d, "auth", 64)):
         log("fail:recover:id", net=acct)
-        return fail("ユーザーIDか復旧コードが違います。", event="fail:recover")
+        return fail("ユーザーIDか復旧キーが違います。", event="fail:recover")
     if u["banned"]:
         db().commit()
         return jsonify(error="このアカウントは利用停止中です。"), 403
@@ -701,7 +703,7 @@ def recovery_guard(fn):
     def wrapper(*a, **kw):
         r = recovery_row()
         if not r:
-            return jsonify(error="復旧の時間が切れました。もう一度ユーザーIDと復旧コードを入れてください。"), 401
+            return jsonify(error="復旧の時間が切れました。もう一度ユーザーIDと復旧キーを入れてください。"), 401
         g.recovery = r
         return fn(*a, **kw)
     return wrapper
@@ -722,7 +724,7 @@ def recovery_passkey_options():
 @bp.post("/api/recovery/passkey/finish")
 @recovery_guard
 def recovery_passkey_finish():
-    """新しいパスキーを登録し、新しい復旧コードを預かる（前のコードは使用済み）。ほかの端末はすべてログアウト"""
+    """新しいパスキーを登録し、新しい復旧キーを預かる（前の復旧キーは使用済み）。ほかの端末はすべてログアウト"""
     ch = take_challenge("recovery")
     if not ch:
         db().commit()
@@ -805,6 +807,50 @@ def account_devices():
     out = [dict(id=r["id"], name=device_label(r["ua"]), passkey=r["passkey"] or "", created=r["created"],
                 last_seen=r["last_seen"], current=r["id"] == me["id"]) for r in rows if r["last_seen"] >= epoch() - idle]
     return jsonify(items=out)
+
+
+# 本人に見せる記録の種類（失敗の記録のうち、本人のユーザーIDへの復旧の失敗も見せる）
+OWN_EVENTS = ("login", "register", "setup", "recovery:start", "recovery:done", "recovery:regen", "passkey:add",
+              "passkey:add:pending", "passkey:delete", "device:logout", "logout-others", "withdraw", "withdraw:cancel",
+              "account:rename", "uid:reassign")
+# 管理者に見せる、気をつけたい記録
+WATCH_EVENTS = ("recovery:start", "recovery:done", "recovery:regen", "fail:recover", "fail:recover:id", "fail",
+                "secret:changed", "uid:reassign", "admin:ban", "admin:unban", "admin:delete", "withdraw", "setup")
+
+
+@bp.get("/api/account/log")
+@guard()
+def account_log():
+    """本人のログインの記録（最新の100件）。本人のユーザーIDへの復旧の失敗（だれかが試した）も入れる。
+    接続元は本人の操作のものだけを出す（失敗の記録の接続元は出さない）"""
+    u = user_row(g.user["id"])
+    marker = "uid:" + (u["uid_hash"] or "")[:16]
+    rows = db().execute(
+        "SELECT at, event, net, ua FROM auth_log WHERE (user_id=? AND event IN (%s)) OR (event='fail:recover:id' AND net=?) "
+        "ORDER BY id DESC LIMIT 100" % ",".join("?" * len(OWN_EVENTS)), (u["id"], *OWN_EVENTS, marker)).fetchall()
+    out = []
+    for r in rows:
+        mine = r["event"] != "fail:recover:id"
+        out.append(dict(at=r["at"], event="recovery:failed" if not mine else r["event"],
+                        net=r["net"] if mine else "", device=device_label(r["ua"]) if mine and r["ua"] else ""))
+    return jsonify(items=out, keep_days=store.LOG_KEEP_DAYS)
+
+
+@bp.get("/api/admin/log")
+@guard(admin=True)
+def admin_log():
+    """管理者向け：気をつけたい記録（最新の200件）と、この24時間の失敗の数"""
+    rows = db().execute(
+        "SELECT a.at, a.event, a.user_id, a.net, a.ua, u.name FROM auth_log a LEFT JOIN users u ON u.id=a.user_id "
+        "WHERE a.event IN (%s) OR a.event LIKE 'purge:%%' ORDER BY a.id DESC LIMIT 200" % ",".join("?" * len(WATCH_EVENTS)),
+        WATCH_EVENTS).fetchall()
+    items = [dict(at=r["at"], event=r["event"], user=r["name"] or "", user_id=r["user_id"],
+                  net="" if (r["net"] or "").startswith("uid:") else r["net"], device=device_label(r["ua"]) if r["ua"] else "")
+             for r in rows]
+    day = epoch() - 86400
+    counts = {e: db().execute("SELECT COUNT(*) FROM auth_log WHERE event=? AND at>=?", (e, day)).fetchone()[0]
+              for e in ("fail", "fail:recover", "recovery:done")}
+    return jsonify(items=items, last24h=counts)
 
 
 @bp.post("/api/account/devices/logout")

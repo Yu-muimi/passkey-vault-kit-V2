@@ -9,7 +9,7 @@
    ・アイコン（<i data-i="名前"> を Font Awesome に置き換える）
    ・サーバーとのやりとり（ログインが切れたらログイン画面へ）
    ・ダイアログ（ブラウザー標準の alert / confirm は使わない）・メニュー・トースト
-   ・パスキー（ログイン・追加）・復旧コード（端末で作る）と「アカウント」の画面
+   ・パスキー（ログイン・追加）・復旧キー（端末で作る）と「アカウント」の画面
    developed by Yu-muimi (https://github.com/Yu-muimi)
    ================================================================= */
 (() => {
@@ -275,7 +275,7 @@
     },
   };
 
-  /* ---------- 復旧コード（端末で作り、サーバーには確認用の値だけを送る） ---------- */
+  /* ---------- 復旧キー（端末で作り、サーバーには確認用の値だけを送る） ---------- */
   const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const RECOVERY_LEN = 24;  // 32文字種×24文字 = 120ビット
   const recovery = {
@@ -288,7 +288,7 @@
     },
     norm: (s) => (typeof s === 'string' ? s.toUpperCase().replace(/[^A-Z0-9]/g, '') : ''),
     valid(s) { return new RegExp(`^[${ID_ALPHABET}]{${RECOVERY_LEN}}$`).test(recovery.norm(s)); },
-    // サーバーに送る確認用の値（HKDF-SHA256。ここから復旧コードは計算できない）
+    // サーバーに送る確認用の値（HKDF-SHA256。ここから復旧キーは計算できない）
     async auth(code) {
       const enc = new TextEncoder();
       const base = await crypto.subtle.importKey('raw', enc.encode(recovery.norm(code)), 'HKDF', false, ['deriveBits']);
@@ -313,59 +313,64 @@
       if (hit >= 0) return { pow_token: token, pow_nonce: String(base + hit) };
     }
   }
-  /** ユーザーIDと復旧コードを見せ、控えたことを確かめる枠（ログイン画面とダイアログの両方で使う）。
-   *  控えたら onDone()。確かめ：復旧コードの最後の4文字を入れて「確認する」 */
-  function recoveryBox(userId, code, onDone) {
+  /** ユーザーIDと復旧キーを見せる枠（ログイン画面とダイアログの両方で使う）。
+   *  控えるかどうかは本人が決める（強制しない・「控えましたか？」の確認も求めない）。伝えるのは最初に1回、短く正直に。
+   *  控えた内容を確かめたい人のために、最後の4文字の照合を任意で置く。「次へ」で onDone() */
+  function recoveryBox(userId, code, onDone, { doneLabel = '次へ' } = {}) {
     const wrap = el('div', { class: 'rk' });
-    const fileText = `ユーザーID: ${userId}\n復旧コード: ${code}\n\nパスキーをすべてなくしたとき、この2つでアカウントを取り戻せます。だれにも見せないでください。\n`;
+    const fileText = `ユーザーID: ${userId}\n復旧キー: ${code}\n\nパスキーをすべてなくしたとき、この2つでアカウントを取り戻せます。\n復旧キーを入力するのは、復旧の画面だけです。運営者が復旧キーを尋ねることはありません。尋ねられたら詐欺です。\n大事なアカウントなら、ユーザーIDと復旧キーを別々の場所に控えると、より安全です。\n`;
     wrap.innerHTML = `
-      <p class="rk-lead">パスキーをすべてなくしたときは、この<b>ユーザーID</b>と<b>復旧コード</b>でアカウントを取り戻せます。復旧コードはこのあと二度と表示されません。紙に書くか、パスワード マネージャーに保存してください。</p>
+      <p class="rk-lead"><b>すべての鍵（パスキーと、この復旧キー）をなくすと、運営者にも戻せません。</b>パスキーをほかの端末にも登録しておけば、復旧キーの出番はまずありません。控えるかどうかは、あなたが決めてください。</p>
       <div class="rk-row"><span class="rk-label">ユーザーID</span><output class="rk-val">${esc(userId)}</output></div>
-      <div class="rk-row"><span class="rk-label">復旧コード</span><output class="rk-val rk-code">${esc(code)}</output></div>
+      <div class="rk-row"><span class="rk-label">復旧キー（この画面でだけ表示）</span><output class="rk-val rk-code">${esc(code)}</output></div>
       <div class="rk-tools">
         <button type="button" class="rk-btn" data-act="copy">${icon('copy')}<span>コピー</span></button>
         <button type="button" class="rk-btn" data-act="save">${icon('download')}<span>ファイルに保存</span></button>
       </div>
-      <label class="rk-label" for="rk-check">確かめ：復旧コードの最後の4文字</label>
-      <input class="rk-input" id="rk-check" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX">
-      <p class="rk-msg" role="alert" hidden></p>
-      <button type="button" class="rk-done" data-act="done" disabled>${icon('check')}<span>確認する</span></button>
-      <button type="button" class="rk-skip" data-act="skip">確かめずに閉じる</button>`;
+      <p class="rk-note">${icon('shield')}<span>運営者が復旧キーを尋ねることはありません。入力するのは復旧の画面だけです。尋ねられたら詐欺です。</span></p>
+      <details class="rk-verify">
+        <summary>控えた内容を確かめる（任意）</summary>
+        <div class="rk-verify-body">
+          <label class="rk-label" for="rk-check">控えた復旧キーの最後の4文字</label>
+          <div class="rk-verify-row">
+            <input class="rk-input" id="rk-check" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX">
+            <button type="button" class="rk-btn" data-act="check">確かめる</button>
+          </div>
+        </div>
+      </details>
+      <p class="rk-msg" role="status" hidden></p>
+      <button type="button" class="rk-done" data-act="done">${icon('check')}<span>${esc(doneLabel)}</span></button>`;
     const input = wrap.querySelector('#rk-check');
-    const done = wrap.querySelector('[data-act="done"]');
     const msg = wrap.querySelector('.rk-msg');
     const say = (t, bad) => { msg.textContent = t; msg.hidden = !t; msg.classList.toggle('bad', !!bad); };
-    input.addEventListener('input', () => { done.disabled = recovery.norm(input.value).length !== 4; say(''); });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && !done.disabled) done.click(); });
-    done.addEventListener('click', () => {
-      if (recovery.norm(input.value) !== recovery.norm(code).slice(-4)) { say('違います。もう一度、控えた復旧コードを見てください。', true); input.select(); return; }
-      say('確認できました。');
-      setTimeout(onDone, 500);
-    });
-    let warned = false;
-    wrap.querySelector('[data-act="skip"]').addEventListener('click', () => {
-      if (!warned) { warned = true; say('控えずに閉じると、パスキーをなくしたときに取り戻せません。もう一度押すと閉じます。', true); return; }
-      onDone();
-    });
+    const check = () => {
+      if (recovery.norm(input.value).length !== 4) { say('最後の4文字を入れてください。', true); return; }
+      if (recovery.norm(input.value) !== recovery.norm(code).slice(-4)) { say('違います。控えた復旧キーを、もう一度見てください。', true); input.select(); return; }
+      say('合っています。');
+    };
+    wrap.querySelector('[data-act="check"]').addEventListener('click', check);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); check(); } });
+    wrap.querySelector('[data-act="done"]').addEventListener('click', () => onDone());
     wrap.querySelector('[data-act="copy"]').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(fileText); say('コピーしました。'); } catch (_) { say('コピーできませんでした。手で書き写してください。', true); }
     });
     wrap.querySelector('[data-act="save"]').addEventListener('click', () => {
-      const a = el('a', { href: URL.createObjectURL(new Blob([fileText], { type: 'text/plain' })), download: 'recovery-code.txt' });
+      const a = el('a', { href: URL.createObjectURL(new Blob([fileText], { type: 'text/plain' })), download: 'recovery-key.txt' });
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      say('ファイルに保存しました。');
     });
     return wrap;
   }
-  /** ダイアログで見せる（作り直したとき）。控えるまで Esc や外側では閉じない */
-  function showRecovery(userId, code, title = '新しい復旧コード') {
+  /** ダイアログで見せる（作り直したとき）。表示はこの1回だけなので、Esc や外側では閉じない（「閉じる」で閉じる） */
+  function showRecovery(userId, code, title = '新しい復旧キー') {
     return dialog({ title, sticky: true, actions: [], onOpen: (box, close) => {
-      box.appendChild(recoveryBox(userId, code, () => close(true)));
-      setTimeout(() => box.querySelector('#rk-check')?.focus(), 0);
+      box.appendChild(recoveryBox(userId, code, () => close(true), { doneLabel: '閉じる' }));
+      setTimeout(() => box.querySelector('[data-act="done"]')?.focus(), 0);
     } });
   }
 
-  /* ---------- アカウント（ユーザー名・ユーザーID・ログインを保つ期間・端末とパスキー・復旧コード） ---------- */
+  /* ---------- アカウント（ユーザー名・ユーザーID・ログインを保つ期間・端末とパスキー・復旧キー） ---------- */
   function deviceIcon(name) {
     const n = (name || '').toLowerCase();
     if (/iphone|android|スマホ|phone/.test(n)) return 'phone';
@@ -374,6 +379,22 @@
     return 'laptop';
   }
   const DAYS_LABEL = { 0: '毎回', 1: '1日', 7: '7日', 30: '30日' };
+  // 記録の日時（年が違うときだけ年も）
+  const fmtWhen = (sec) => {
+    const d = new Date(sec * 1000), now = new Date();
+    const md = `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return d.getFullYear() === now.getFullYear() ? md : `${d.getFullYear()}年${md}`;
+  };
+  // 記録の出来事の名前（アカウント画面・管理画面で使う）
+  const LOG_LABEL = {
+    login: 'パスキーでログイン', register: '新規登録', setup: '初期設定（管理者の登録）', 'recovery:start': '復旧キーで本人を確認',
+    'recovery:done': '復旧で新しいパスキーを登録', 'recovery:regen': '復旧キーを作り直し', 'recovery:failed': '復旧の失敗（ユーザーIDか復旧キーの間違い）',
+    'passkey:add': 'パスキーを追加', 'passkey:add:pending': 'セキュリティキーを追加（保留）', 'passkey:delete': 'パスキーを削除',
+    'device:logout': '端末をログアウト', 'logout-others': 'この端末以外をログアウト', withdraw: '退会の手続き', 'withdraw:cancel': '退会の取り消し',
+    'account:rename': 'ユーザー名を変更', 'uid:reassign': 'ユーザーIDの付け直し', fail: 'ログイン・初期設定の失敗', 'fail:recover': '復旧の失敗',
+    'fail:recover:id': '復旧の失敗（ユーザーIDごと）', 'secret:changed': 'サーバー秘密鍵の入れ替わり', 'admin:ban': '利用停止', 'admin:unban': '利用の再開',
+    'admin:delete': '利用者の削除',
+  };
   const daysText = (d) => (d === 0 ? 'ブラウザーを閉じるまで（使わないままでも1日で切れます）' : `最後に使ってから ${d} 日（使えば、そこから延びます）`);
   async function deleteAllKeys(reason) {
     const ok = await confirmDlg('セキュリティキーをまとめて削除しますか？', `${reason}\n登録しているセキュリティキーをすべて削除します。`, { ok: 'すべて削除', danger: true });
@@ -409,9 +430,9 @@
   async function openAccount() {
     const wrap = el('div', { class: 'acct' });
     let acct = null, keys = null;
-    let devices = null, showId = false;
+    let devices = null, logs = null, showId = false, logAll = false;
     async function load() {
-      [acct, keys, devices] = await Promise.all([api('/api/account'), api('/api/passkeys'), api('/api/account/devices')]);
+      [acct, keys, devices, logs] = await Promise.all([api('/api/account'), api('/api/passkeys'), api('/api/account/devices'), api('/api/account/log')]);
       render();
     }
     const masked = (id) => id.replace(/[A-Z0-9]/g, '•');
@@ -524,14 +545,14 @@
       add.append(addHere, addPhone, addKey);
       pks.append(list, add, el('p', { class: 'acct-note', text: 'パスキーの追加と削除の前には、今のパスキーでもう一度確かめることがあります。最後の1本は消せません。'
         + '物理のセキュリティキー（USB・NFC）は、なくしたときのために2本必須です。1本目は「保留」になり、2本目を登録すると2本とも使えるようになります。' }));
-      // 復旧コード
+      // 復旧キー
       const rec = el('section', { class: 'acct-sec' });
-      rec.appendChild(el('h3', { class: 'acct-h', text: '復旧コード' }));
-      rec.appendChild(el('p', { class: 'acct-note', text: `パスキーをすべてなくしたとき、ユーザーIDと復旧コードで取り戻せます。${acct.recovery_created ? `今のコードは ${fmtDate(acct.recovery_created)} に作りました。` : ''}なくしたときは作り直してください（前のコードは使えなくなります）。` }));
-      if (!acct.recovery_created) rec.appendChild(el('p', { class: 'acct-warn', text: '今は使える復旧コードがありません。下のボタンから作り直してください。' }));
-      const regen = el('button', { class: 'btn ghost', type: 'button' }, icon('reload') + '<span>復旧コードを作り直す</span>');
+      rec.appendChild(el('h3', { class: 'acct-h', text: '復旧キー' }));
+      rec.appendChild(el('p', { class: 'acct-note', text: `パスキーをすべてなくしたとき、ユーザーIDと復旧キーで取り戻せます。${acct.recovery_created ? `今の復旧キーは ${fmtDate(acct.recovery_created)} に作りました。` : ''}なくしたときは作り直してください（前の復旧キーは使えなくなります）。` }));
+      if (!acct.recovery_created) rec.appendChild(el('p', { class: 'acct-warn', text: '今は使える復旧キーがありません。下のボタンから作り直してください。' }));
+      const regen = el('button', { class: 'btn ghost', type: 'button' }, icon('reload') + '<span>復旧キーを作り直す</span>');
       regen.addEventListener('click', async () => {
-        const ok = await confirmDlg('復旧コードを作り直しますか？', '前の復旧コードは使えなくなります。新しいコードは1回だけ表示されます。', { ok: '作り直す' });
+        const ok = await confirmDlg('復旧キーを作り直しますか？', '前の復旧キーは使えなくなります。新しい復旧キーは1回だけ表示されます。', { ok: '作り直す' });
         if (!ok) return;
         regen.classList.add('busy');
         try {
@@ -583,7 +604,27 @@
         } catch (e) { const m = errText(e); if (m) toast(m, { error: true }); }
       });
       dev.append(dlist, others);
-      wrap.append(me, ses, pks, dev, rec);
+      // ログインの記録（本人だけが見る。覚えのない記録があれば、端末のログアウトや復旧キーの作り直しを）
+      const lg = el('section', { class: 'acct-sec' });
+      lg.appendChild(el('h3', { class: 'acct-h', text: 'ログインの記録' }));
+      const shown = logAll ? logs.items : logs.items.slice(0, 8);
+      const llist = el('ul', { class: 'log-list' });
+      for (const it of shown) {
+        const bad = it.event === 'recovery:failed';
+        const li = el('li', { class: 'log-item' + (bad ? ' bad' : '') });
+        li.append(el('span', { class: 'log-what', text: LOG_LABEL[it.event] || it.event }),
+          el('span', { class: 'log-meta', text: [fmtWhen(it.at), it.device, it.net].filter(Boolean).join(' ・ ') }));
+        llist.appendChild(li);
+      }
+      if (!logs.items.length) llist.appendChild(el('li', { class: 'log-item', text: 'まだ記録はありません' }));
+      lg.appendChild(llist);
+      if (!logAll && logs.items.length > 8) {
+        const more = el('button', { class: 'btn quiet sm', type: 'button' }, icon('more') + '<span>もっと見る</span>');
+        more.addEventListener('click', () => { logAll = true; render(); });
+        lg.appendChild(more);
+      }
+      lg.appendChild(el('p', { class: 'acct-note', text: `${logs.keep_days}日分まで残ります。覚えのない記録や「復旧の失敗」があれば、ログイン中の端末を確かめ、必要なら復旧キーを作り直してください。` }));
+      wrap.append(me, ses, pks, dev, lg, rec);
       // 退会（管理者は退会できない）
       if (!acct.admin) {
         const wd = el('section', { class: 'acct-sec' });
@@ -631,6 +672,6 @@
     icon, hydrateIcons, $, el, esc, fmtDate, store,
     api, ApiError, toLogin, toast,
     dialog, closeDialogs, confirm: confirmDlg, alert: alertDlg, prompt: promptDlg, menu, closeMenu,
-    pk, recovery, solvePow, recoveryBox, showRecovery, openAccount, logout,
+    pk, recovery, solvePow, recoveryBox, showRecovery, openAccount, logout, LOG_LABEL, fmtWhen,
   };
 })();

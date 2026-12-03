@@ -22,28 +22,28 @@ Sample app: `app.py`. Dependencies are in `requirements.txt` (Flask, webauthn, c
 | `examples/memo/` | Sample 2: the model for apps built on the kit (own table, per-user data, own page). Users are expected to copy it | building your own app |
 | `pkvault2/__init__.py` | `PasskeyKit`: integration (per-request checks, serving pages, cookie lifetime, purging deleted accounts) | open more paths, change headers |
 | `pkvault2/auth.py` | All APIs (setup, sign-up, sign-in, sessions, recovery, account, devices, deletion, passkeys, admin). API list at the top | add or fix features |
-| `pkvault2/ids.py` | User IDs, recovery-code verification, proof of work | recovery |
-| `pkvault2/store.py` | Database schema (`SCHEMA`), server secret, setup code, purging deleted accounts | add columns |
+| `pkvault2/ids.py` | User IDs, recovery-key verification, proof of work | recovery |
+| `pkvault2/store.py` | Database schema (`SCHEMA`), `migrate` (adds columns to older databases), server secret, setup code, purging old log entries and deleted accounts | add columns |
 | `pkvault2/config.py` | Default settings (only values integrators should change) | new settings |
 | `pkvault2/web/login.html` `js/login.js` `css/login.css` | Sign-in page (flat card, navy + teal) | sign-in screens |
-| `pkvault2/web/js/common.js` | Shared UI (`window.PK`): icons, API, dialogs, menus, toasts, passkeys, recovery code, account dialog (`openAccount`) | UI parts |
+| `pkvault2/web/js/common.js` | Shared UI (`window.PK`): icons, API, dialogs, menus, toasts, passkeys, recovery-key box (`recoveryBox`), account dialog (`openAccount`, including the sign-in log), log event names (`LOG_LABEL`) | UI parts |
 | `pkvault2/web/index.html` `js/home.js` | Signed-in page ("ログイン完了！！") | meant to be replaced per app |
-| `pkvault2/web/admin.html` `js/admin.js` | Admin page | admin features |
+| `pkvault2/web/admin.html` `js/admin.js` | Admin page (user list, watch log) | admin features |
 | `pkvault2/web/css/app.css` `home.css` | Look of the signed-in pages (color variables in section 1 of `app.css`) | styling |
 | `tests/test_server.py` | Server tests (software authenticator, temp folder only). One script, runs top to bottom | run after every change, add tests |
 | `tests/test_example.py` | Sample 2 tests (sign-in, per-user data, data removed with the account) | run after changing sample 2 |
-| `tests/softauth.py` | Test helpers: software authenticator, recovery codes, proof of work | adding tests |
+| `tests/softauth.py` | Test helpers: software authenticator, recovery keys, proof of work | adding tests |
 | `tests/dev_server.py` `tests/browser/` | Screen-check server (injects a software passkey, 10 s re-auth window, temp data) | check pages by hand |
 
 ## Rules not to break
 
 1. **Write requests take `BEGIN IMMEDIATE` first in `db()`.** Check-then-write logic (using the setup code, counting limits) must not run concurrently. Do not `commit()` midway (except `fail()`, which records failures).
 2. **Challenges are single-use via `take_challenge()`.** Used ones are stored in `used_challenges`; proof-of-work tokens use the same table.
-3. **Never store secrets in plain text.** Setup code, user ID and recovery code are verified via HMAC (`ids.subkey` / `store.setup_hash`). The displayable user ID is AES-GCM encrypted. The recovery code never reaches the server (only the value produced by `PK.recovery.auth`).
-4. **Keep the browser and server recovery derivation identical.** `recovery.auth` in `common.js` (HKDF-SHA256, salt=`pkvault2`, info=`recovery/auth`) and `rauth` in `tests/test_server.py` compute the same thing. Changing it invalidates every existing recovery code.
+3. **Never store secrets in plain text.** Setup code, user ID and recovery key are verified via HMAC (`ids.subkey` / `store.setup_hash`). The displayable user ID is AES-GCM encrypted. The recovery key never reaches the server (only the value produced by `PK.recovery.auth`).
+4. **Keep the browser and server recovery derivation identical.** `recovery.auth` in `common.js` (HKDF-SHA256, salt=`pkvault2`, info=`recovery/auth`) and `rauth` in `tests/test_server.py` compute the same thing. Changing it invalidates every existing recovery key.
 5. **There is one admin (the person who used the setup code).** Adding or inviting admins is intentionally not supported. The admin cannot be suspended, deleted, or delete their own account (`target_user`, `withdraw`).
 6. **Regular accounts must not learn the admin page exists.** `/admin` and `/api/admin/*` return 404 to non-admins.
-7. **Sensitive operations use `guard(recent=True)`:** adding/removing passkeys, extending the session period, regenerating the recovery code, signing out devices, deleting the account, admin actions. On 403 `reauth`, the page re-authenticates via `pk.withReauth` and retries.
+7. **Sensitive operations use `guard(recent=True)`:** adding/removing passkeys, extending the session period, regenerating the recovery key, signing out devices, deleting the account, admin actions. On 403 `reauth`, the page re-authenticates via `pk.withReauth` and retries.
 8. **Recovery mode is a separate session (`scope='recovery'`).** `logged_in()` excludes it; only `/api/recovery/*` works in it.
 9. **Hardware security keys require two.** The first is `pending=1` (cannot sign in or re-authenticate); the second sets both to `pending=0`. You cannot delete one of exactly two (delete both together, or add a third). At sign-up, setup and recovery a single key is allowed (otherwise the user could not sign in).
 10. **Account deletion sets `delete_after` and removes all sessions.** Signing in (or recovering) before the deadline cancels it. Expired accounts are erased by `store.purge_withdrawn` (on start and hourly).
@@ -51,12 +51,14 @@ Sample app: `app.py`. Dependencies are in `requirements.txt` (Flask, webauthn, c
 12. **No emoji in the UI.** Icons come only from the bundled Font Awesome solid set (add a short name to `FA` in `common.js`; brand icons such as `usb` are not included). Do not load from external CDNs (the CSP allows `'self'` only).
 13. **Keep the MIT header at the top of every code file (`SPDX-License-Identifier: MIT`, `Copyright (c) 2026 Yu-muimi`).** Add the same three lines to new files (in HTML, right after `<!DOCTYPE html>`).
 14. **Keep this repository's author marks:** the HTML comments `<!-- developed by Yu-muimi (https://github.com/Yu-muimi) -->` (in the head and near the footer), the footer text `developed by Yu-muimi`, and the notes at the top of each file. (Services built with the component may remove them; see the request in the README.)
+15. **Do not force users to save the recovery key.** Say it once, briefly and honestly ("if you lose every key, the operator cannot restore it"). Never block progress behind a "did you save it?" check; the last-four-characters check stays optional.
+16. **How logs are shown.** The user's log (`/api/account/log`) includes failed recovery attempts on their user ID, but never the attempt's network or device. The admin log (`/api/admin/log`) never shows `uid:` lookup values. Do not give the admin a way to add passkeys or regenerate recovery keys (the operator holds no spare key).
 
 ## Common changes
 
 - **Build a user's app:** copy `examples/memo/` and change it. Tables get `user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE`, APIs get `@kit.login_required`, reads and writes are filtered by `kit.current_user()["id"]`, and writes end with `kit.db().commit()`. Follow the rules in the README's "Building your own app".
 - **Add an API:** write the function in `auth.py` with a guard (`@guard()` etc.). If it must work before sign-in, allow it in `_need_auth` in `__init__.py`. Add a line to the API list at the top. Add tests.
-- **Add a column:** add it to `SCHEMA` in `store.py`. There is no migration system yet, so add an `ALTER TABLE` in `init_db` for existing databases (required once the schema changes after release).
+- **Add a column:** add it to `SCHEMA` in `store.py`, and add an `ALTER TABLE … ADD COLUMN` to `migrate()` for older databases (only add; never drop or change). Add an "older database" test too.
 - **Change page text or parts:** bump the `?v=` numbers in the HTML so browsers do not use cached files.
 - **Change colors:** sign-in page in `:root` of `login.css`, signed-in pages in `:root` of `app.css`. Keep them flat (no gradients, glows or shadows).
 - **Change the icon:** edit and run `tools/make_icons.py` (needs Pillow).

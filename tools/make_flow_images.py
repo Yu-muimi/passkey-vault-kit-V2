@@ -53,22 +53,22 @@ def font(paths, size):
 # 流れ：(画面のファイル, 画面の下の名前) と、矢印の上の説明（画面の数 - 1 個）
 FLOWS = {
     "start": {
-        "ja": ("はじめての設定（最初の管理者）", [("setup.png", "1. 初期設定コードと\nユーザー名を入れる"), ("recovery-code-admin.png", "2. ユーザーIDと\n復旧コードを控える"), ("signed-in.png", "3. ログイン完了\n（管理者のメニュー）")],
-               ["パスキーを作る", "最後の4文字で\n確かめる"]),
-        "en": ("First-time setup (the first admin)", [("setup.png", "1. Enter the setup code\nand a user name"), ("recovery-code-admin.png", "2. Write down the user ID\nand recovery code"), ("signed-in.png", "3. Signed in\n(admin menu)")],
-               ["Create a passkey", "Confirm the last\nfour characters"]),
+        "ja": ("はじめての設定（最初の管理者）", [("setup.png", "1. 初期設定コードと\nユーザー名を入れる"), ("recovery-key-admin.png", "2. ユーザーIDと復旧キー\n（控えるかは自分で決める）"), ("signed-in.png", "3. ログイン完了\n（管理者のメニュー）")],
+               ["パスキーを作る", "次へ"]),
+        "en": ("First-time setup (the first admin)", [("setup.png", "1. Enter the setup code\nand a user name"), ("recovery-key-admin.png", "2. User ID and recovery key\n(saving them is up to you)"), ("signed-in.png", "3. Signed in\n(admin menu)")],
+               ["Create a passkey", "Next"]),
     },
     "signup": {
-        "ja": ("新規登録（一般のアカウント）", [("signin.png", "1. ログイン画面"), ("register.png", "2. ユーザー名を決める"), ("recovery-code.png", "3. ユーザーIDと\n復旧コードを控える"), ("signed-in-member.png", "4. ログイン完了")],
-               ["「新規登録」", "パスキーを作る", "確かめる"]),
-        "en": ("Sign-up (a regular account)", [("signin.png", "1. Sign-in page"), ("register.png", "2. Choose a user name"), ("recovery-code.png", "3. Write down the user ID\nand recovery code"), ("signed-in-member.png", "4. Signed in")],
-               ["\"Sign up\"", "Create a passkey", "Confirm"]),
+        "ja": ("新規登録（一般のアカウント）", [("signin.png", "1. ログイン画面"), ("register.png", "2. ユーザー名を決める"), ("recovery-key.png", "3. ユーザーIDと復旧キー\n（控えるかは自分で決める）"), ("signed-in-member.png", "4. ログイン完了")],
+               ["「新規登録」", "パスキーを作る", "次へ"]),
+        "en": ("Sign-up (a regular account)", [("signin.png", "1. Sign-in page"), ("register.png", "2. Choose a user name"), ("recovery-key.png", "3. User ID and recovery key\n(saving them is up to you)"), ("signed-in-member.png", "4. Signed in")],
+               ["\"Sign up\"", "Create a passkey", "Next"]),
     },
     "recover": {
-        "ja": ("パスキーをすべてなくしたとき（復旧）", [("recover.png", "1. ユーザーIDと\n復旧コードを入れる"), ("recover-new-passkey.png", "2. 15分だけの復旧モード"), ("recovery-code-new.png", "3. 新しい復旧コードを控える\n（前のコードは使えない）"), ("signed-in-member.png", "4. ログイン完了\n（ほかの端末はログアウト）")],
-                ["確かめる\n（作業証明つき）", "新しい\nパスキーを作る", "確かめる"]),
-        "en": ("Lost every passkey (recovery)", [("recover.png", "1. Enter the user ID\nand recovery code"), ("recover-new-passkey.png", "2. 15-minute recovery mode"), ("recovery-code-new.png", "3. Write down the new code\n(the old one stops working)"), ("signed-in-member.png", "4. Signed in\n(other devices signed out)")],
-                ["Verify\n(with proof of work)", "Create a\nnew passkey", "Confirm"]),
+        "ja": ("パスキーをすべてなくしたとき（復旧）", [("recover.png", "1. ユーザーIDと\n復旧キーを入れる"), ("recover-new-passkey.png", "2. 15分だけの復旧モード"), ("recovery-key-new.png", "3. 新しい復旧キー\n（前のキーは使えない）"), ("signed-in-member.png", "4. ログイン完了\n（ほかの端末はログアウト）")],
+                ["確かめる\n（作業証明つき）", "新しい\nパスキーを作る", "次へ"]),
+        "en": ("Lost every passkey (recovery)", [("recover.png", "1. Enter the user ID\nand recovery key"), ("recover-new-passkey.png", "2. 15-minute recovery mode"), ("recovery-key-new.png", "3. A new recovery key\n(the old one stops working)"), ("signed-in-member.png", "4. Signed in\n(other devices signed out)")],
+                ["Verify\n(with proof of work)", "Create a\nnew passkey", "Next"]),
     },
 }
 

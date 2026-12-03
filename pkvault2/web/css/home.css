@@ -65,7 +65,7 @@ a.brand:hover b { color: var(--accent-hi); }
 .btn.danger-text { color: var(--danger); }
 .btn.danger-text:hover { border-color: rgba(240, 88, 79, .5); }
 
-/* ユーザーIDと復旧コードを控える（ダイアログ） */
+/* ユーザーIDと復旧キーを控える（ダイアログ） */
 .rk { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
 .rk-lead { margin: 0; font-size: 13px; color: var(--text-2); line-height: 1.75; }
 .rk-lead b { color: var(--text); }
@@ -82,7 +82,35 @@ a.brand:hover b { color: var(--accent-hi); }
 .rk-msg.bad { color: var(--danger); }
 .rk-done { height: 44px; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 14px; }
 .rk-done:disabled { opacity: .4; cursor: not-allowed; }
-.rk-skip { appearance: none; background: none; border: 0; color: var(--dim); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rk-note { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.7; color: var(--text-2); }
+.rk-note .ico { color: var(--accent); margin-top: 3px; }
+.rk-verify { font-size: 13px; color: var(--text-2); }
+.rk-verify summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+.rk-verify-body { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.rk-verify-row { display: flex; gap: 8px; }
+.rk-verify-row .rk-input { flex: 1; min-width: 0; }
+.rk-verify-row .rk-btn { flex: none; padding: 0 14px; height: 44px; }
+
+/* ログインの記録 */
+.log-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.log-item { display: flex; flex-direction: column; gap: 1px; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.log-item:last-child { border-bottom: 0; }
+.log-what { color: var(--text); font-weight: 600; }
+.log-meta { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.log-item.bad .log-what { color: var(--danger); }
+.acct-sec > .btn.quiet { align-self: flex-start; }
+
+/* ログイン完了の下の、2台目の勧め（押しつけない・閉じられる） */
+.tip { margin-top: 26px; width: min(360px, 100%); padding: 14px 16px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); text-align: left; }
+.tip p { margin: 0 0 10px; font-size: 13px; line-height: 1.7; color: var(--text-2); }
+.tip .row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* 管理画面の記録 */
+.admin-sec { margin-top: 28px; }
+.admin-sec h2 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+.admin-sec .note { margin-top: 6px; }
+.admin-sec .log-sum { margin: 0 0 4px; font-size: 13px; line-height: 1.7; color: var(--text-2); }
+.admin-sec .log-sum .nw { white-space: nowrap; }
 
 /* 作った人（控えめに） */
 .credit { padding: 18px 16px calc(18px + var(--safe-b)); text-align: center; font-size: 11px; letter-spacing: .04em; color: var(--dim); opacity: .7; user-select: none; }

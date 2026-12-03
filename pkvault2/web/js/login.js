@@ -5,8 +5,8 @@
  */
 'use strict';
 /* ログイン画面：パスキーでログイン（この端末・スマホの QR）／新規登録（ユーザー名 → パスキー）／
-   はじめての設定（初期設定コード＋ユーザー名 → 管理者）／復旧（ユーザーID＋復旧コード → 新しいパスキー）
-   登録・復旧のあとは、ユーザーIDと復旧コードを控えてもらってから先へ進む
+   はじめての設定（初期設定コード＋ユーザー名 → 管理者）／復旧（ユーザーID＋復旧キー → 新しいパスキー）
+   登録・復旧のあとは、ユーザーIDと復旧キーを見せてから先へ進む（控えるかどうかは本人が決める）
    developed by Yu-muimi (https://github.com/Yu-muimi) */
 (async () => {
   const { $, api, pk, recovery } = PK;
@@ -48,14 +48,14 @@
   const onEnter = (input, button) => input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) button.click(); });
   const nameOk = (v) => v.trim().length >= 1 && v.trim().length <= 20;
 
-  // ユーザーIDと復旧コードを控えてもらう（控えたら次の画面へ）
+  // ユーザーIDと復旧キーを見せる（控えるかどうかは本人が決める。「次へ」で次の画面へ）
   function keep(userId, code, title) {
     const box = $('#panel-keep');
     box.replaceChildren(PK.recoveryBox(userId, code, leave));
     PK.hydrateIcons(box);
     view('keep', title);
   }
-  // パスキーを作る（登録・初期設定）：復旧コードは端末で作り、確認用の値だけを送る
+  // パスキーを作る（登録・初期設定）：復旧キーは端末で作り、確認用の値だけを送る
   async function createAccount(optionsPath, finishPath, payload) {
     const code = recovery.newCode();
     const recovery_auth = await recovery.auth(code);
@@ -104,7 +104,7 @@
   const recId = $('#rec-id'), recCode = $('#rec-code'), recGo = $('#rec-go');
   recGo.addEventListener('click', () => {
     if (!recId.value.trim()) { show('ユーザーIDを入れてください。'); recId.focus(); return; }
-    if (!recovery.valid(recCode.value)) { show('復旧コードは24文字です（区切りの - はなくてもかまいません）。'); recCode.focus(); return; }
+    if (!recovery.valid(recCode.value)) { show('復旧キーは24文字です（区切りの - はなくてもかまいません）。'); recCode.focus(); return; }
     run(recGo, async () => {
       sub.textContent = '確かめています…';
       try {
@@ -121,9 +121,9 @@
   onEnter(recCode, recGo);
   const finish = $('#rec-finish');
   finish.addEventListener('click', () => run(finish, async () => {
-    const code = recovery.newCode();  // 前の復旧コードは使用済みになるので、新しいものを控えてもらう
+    const code = recovery.newCode();  // 前の復旧キーは使用済みになるので、新しいものを見せる
     const r = await pk.create('/api/recovery/passkey/options', '/api/recovery/passkey/finish', { hint: 'client-device' }, { recovery_auth: await recovery.auth(code) });
-    keep(r.user_id, code, '新しいパスキーを作りました。新しい復旧コードを控えてください');
+    keep(r.user_id, code, '新しいパスキーと復旧キーができました');
   }));
   $('#rec-cancel').addEventListener('click', async () => {
     try { await api('/api/auth/logout', { method: 'POST', body: {} }); } catch (_) { /* そのまま */ }

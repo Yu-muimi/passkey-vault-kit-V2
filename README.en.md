@@ -22,14 +22,17 @@ It ships with ready-to-use pages (sign-in, a signed-in page, an account dialog a
   Whoever registers with it becomes the admin, and the file is deleted.
 - After that, anyone can sign up with a free-form user name (up to 20 characters). Regular accounts never see the admin page.
 - User ID: a unique 12-character ID (`XXXX-XXXX-XXXX`) is assigned automatically. It is masked in the account dialog until the eye button is pressed.
-- Recovery code: at sign-up, the browser generates a 24-character recovery code for the user to keep. If every passkey is lost,
-  the user ID plus the recovery code lets the user enroll a new passkey. The code itself never reaches the server.
+- Recovery key: at sign-up, the browser generates a 24-character recovery key and shows it once. Saving it is up to the user
+  (nothing forces it; an optional check of the last four characters is offered). If every passkey is lost,
+  the user ID plus the recovery key lets the user enroll a new passkey. The recovery key itself never reaches the server.
 - Account dialog: change the user name; choose how long to stay signed in (every time / 1 / 7 / 30 days, default 1 day; extending
   requires a passkey check); add and remove passkeys; list signed-in devices, sign out one device or all other devices;
-  regenerate the recovery code; delete the account.
+  regenerate the recovery key; delete the account.
 - Hardware security keys (USB / NFC) require two: the first one is "on hold" until a second one is registered, so losing one key does not lock you out.
 - Account deletion: signs out every device immediately and erases the account after 30 days. Signing in with a passkey before then cancels it.
-- Admin page (admin only): list users, suspend / resume, delete.
+- Sign-in log: users see their own log in the account dialog (400 days), including failed recovery attempts on their user ID.
+- Admin page (admin only): list users, suspend / resume, delete, and a watch log (recoveries, failures, server secret changes,
+  failure counts for the last 24 hours). Even the admin cannot add someone's passkey or regenerate their recovery key.
 
 V2 takes the earlier version with the E2EE database (V1), removes the encryption part and keeps only the sign-in entrance.
 It is intentionally small; anything else is left to the developer who uses it.
@@ -42,19 +45,19 @@ It is intentionally small; anything else is left to the developer who uses it.
 
 Real screens (captured at phone width), connected in the order they are used. All of them are the kit's own pages, used as is (sample 1). The UI text is in Japanese.
 
-<img src="docs/images/flow-start-en.png" alt="First-time setup: enter the setup code and a user name, write down the user ID and recovery code, signed in (admin menu)">
+<img src="docs/images/flow-start-en.png" alt="First-time setup: enter the setup code and a user name, the user ID and recovery key are shown (saving them is up to you), signed in (admin menu)">
 
-<img src="docs/images/flow-signup-en.png" alt="Sign-up: sign-in page, choose a user name, write down the user ID and recovery code, signed in">
+<img src="docs/images/flow-signup-en.png" alt="Sign-up: sign-in page, choose a user name, the user ID and recovery key are shown (saving them is up to you), signed in">
 
-<img src="docs/images/flow-recover-en.png" alt="Recovery: enter the user ID and recovery code, 15-minute recovery mode, write down the new recovery code, signed in">
+<img src="docs/images/flow-recover-en.png" alt="Recovery: enter the user ID and recovery key, 15-minute recovery mode, a new recovery key (the old one stops working), signed in">
 
 Pages after signing in:
 
-| Account | Account (devices, recovery code, deletion) | Admin page (admin only) |
+| Account | Account (devices, sign-in log) | Admin page (admin only) |
 |:---:|:---:|:---:|
-| <img src="docs/images/account.png" width="240" alt="Account dialog: user name, masked user ID, how long to stay signed in, passkeys"> | <img src="docs/images/account-devices.png" width="240" alt="Lower part of the account dialog: signed-in devices, regenerating the recovery code, deleting the account"> | <img src="docs/images/admin.png" width="240" alt="Admin page: list of users, suspend, delete"> |
+| <img src="docs/images/account.png" width="240" alt="Account dialog: user name, masked user ID, how long to stay signed in, passkeys"> | <img src="docs/images/account-devices.png" width="240" alt="Lower part of the account dialog: signed-in devices, the sign-in log (failed recovery shown in red), recovery key"> | <img src="docs/images/admin.png" width="240" alt="Admin page: list of users, suspend, delete, watch log"> |
 
-The user IDs, recovery codes and setup code in the images are throwaway values from a test server.
+The user IDs, recovery keys and setup code in the images are throwaway values from a test server.
 
 ## Contents
 
@@ -63,7 +66,7 @@ The user IDs, recovery codes and setup code in the images are throwaway values f
 | `app.py` | Sample 1: an app that only shows "ログイン完了！！" ("Signed in!") after sign-in (a complete demo) |
 | `examples/memo/` | Sample 2: a private memo pad (how to build your own app on top of the kit) |
 | `pkvault2/` | Server side (Flask): setup, sign-up, sign-in, per-device sessions, recovery, account, passkeys, deletion, admin API, database |
-| `pkvault2/web/` | Pages: `login.html` (sign-in, sign-up, setup, recovery), `index.html` (signed in), `admin.html` (admin), `js/common.js` (dialogs, menus, passkeys, recovery code, account dialog) |
+| `pkvault2/web/` | Pages: `login.html` (sign-in, sign-up, setup, recovery), `index.html` (signed in), `admin.html` (admin), `js/common.js` (dialogs, menus, passkeys, recovery key, account dialog) |
 | `tests/` | Tests (174 for the kit, 18 for sample 2) and a screen-check server with a software passkey |
 | `tools/make_icons.py` | Generates the app icon (a flat key) |
 | `docs/images/`, `tools/make_flow_images.py` | Screenshots for the README and the flow diagrams that connect them with arrows (re-run the script after re-capturing the screenshots) |
@@ -100,9 +103,9 @@ The UI text is in Japanese.
 4. **Start it**: `.venv\Scripts\python app.py` on Windows, `.venv/bin/python app.py` on macOS / Linux. Press Ctrl+C there to stop.
 5. Open `http://localhost:5200`; the first-time setup screen appears.
    - Enter the code from `data/setup-code.txt` (in the `data` folder created next to `app.py`) and a user name, then create a passkey. You are the admin (the file is deleted).
-   - Write down the user ID and recovery code shown next (you confirm by typing the last four characters).
+   - The user ID and recovery key are shown next. Saving them is up to you (you can check what you saved by typing the last four characters).
 6. To try another user, open it in a different browser (or a private window) and use "新規登録" (sign up).
-7. To try recovery, use "パスキーをなくしたとき" (lost my passkey) on the sign-in screen with the user ID and recovery code.
+7. To try recovery, use "パスキーをなくしたとき" (lost my passkey) on the sign-in screen with the user ID and recovery key.
 
 - Sample 2 (memo pad) starts the same way with `.venv\Scripts\python examples\memo\app.py` (macOS / Linux: `.venv/bin/python examples/memo/app.py`); open `http://localhost:5300`. Its data goes to `examples/memo/data`.
 - To start over, stop it and delete the `data` folder (this deletes every account — only do this while trying it out).
@@ -182,7 +185,7 @@ Steps to let other people use it, using Cloudflare Tunnel as the example (it saf
 4. **Connect Cloudflare Tunnel:** in the Cloudflare dashboard (Zero Trust → Networks → Tunnels), create a tunnel and install `cloudflared` on that machine as instructed. Set the public hostname to the name from step 1 and the service to `http://127.0.0.1:5200`. (Dashboard names may change over time.)
 5. **Register the first admin:** open `https://app.example.com` and register with the code in `data/setup-code.txt` on the server. Do this right after publishing so nobody beats you to it (once `DOMAIN` is set, setup cannot be done on localhost).
 6. **Back up** the `data` folder (database and `secret.key`) to another place regularly. Stopping the server before copying the database is the safest.
-   - Losing `secret.key` signs everyone out **and makes user IDs unreadable and recovery codes unverifiable**. Keep it safe, separately from the database.
+   - Losing `secret.key` signs everyone out **and makes user IDs unreadable and recovery keys unverifiable**. Keep it safe, separately from the database.
 7. **Terms of service / privacy policy:** if anyone can sign up, prepare them yourself as needed (not included in this kit).
 
 Other relays (your own HTTPS reverse proxy, etc.) also work: set `DOMAIN`, and put the name of the client-address header your relay adds into `client_ip_header`.
@@ -199,15 +202,15 @@ If the server itself is compromised (someone can read its files), `secret.key` a
 
 What a leak does and does not allow:
 
-- **Possible:** forging login cookies, reading stored user IDs, and testing recovery-code guesses offline. However, signing in also needs the session token stored in the server's table, so `secret.key` alone does not let anyone impersonate an arbitrary user, and a 120-bit recovery code cannot realistically be guessed. Since a compromised server lets an attacker rewrite the database and code anyway, treat it as "the whole server was compromised".
-- **Not leaked:** passkey private keys (the server holds only public keys; private keys stay on users' devices or in their passkey managers), recovery codes themselves (they never reach the server), and passwords (there are none).
+- **Possible:** forging login cookies, reading stored user IDs, and testing recovery-key guesses offline. However, signing in also needs the session token stored in the server's table, so `secret.key` alone does not let anyone impersonate an arbitrary user, and a 120-bit recovery key cannot realistically be guessed. Since a compromised server lets an attacker rewrite the database and code anyway, treat it as "the whole server was compromised".
+- **Not leaked:** passkey private keys (the server holds only public keys; private keys stay on users' devices or in their passkey managers), recovery keys themselves (they never reach the server), and passwords (there are none).
 
 If you suspect a leak:
 
 1. Stop the server and close the hole that was used to get in.
-2. Delete `secret.key` and restart; a new one is created (`secret:changed` is written to the auth log; if you see it without having replaced the key yourself, someone else did). Everyone is signed out, and the old user IDs and recovery codes stop working.
-3. Ask users to sign in again with their passkeys (passkeys keep working). Opening the account dialog assigns a new user ID automatically and shows "no usable recovery code", from where they create a new recovery code.
-   - Old recovery codes no longer work, so until a user does this, losing their passkeys means losing the account. Tell users to do it soon.
+2. Delete `secret.key` and restart; a new one is created (`secret:changed` is written to the auth log; if you see it without having replaced the key yourself, someone else did). Everyone is signed out, and the old user IDs and recovery keys stop working.
+3. Ask users to sign in again with their passkeys (passkeys keep working). Opening the account dialog assigns a new user ID automatically and shows "no usable recovery key", from where they create a new recovery key.
+   - Old recovery keys no longer work, so until a user does this, losing their passkeys means losing the account. Tell users to do it soon.
 
 ## Can it run on a LAN IP address?
 
@@ -230,7 +233,7 @@ Ways to use it inside a LAN:
 
 - In every case, put that name in `DOMAIN` (`rp_id`).
 - Self-signed certificates or `.local` names can work, but every device has to trust the certificate, which is especially painful on phones.
-- Passkeys are bound to the name: if you change it later, old passkeys stop working. Users can create new ones with their user ID and recovery code.
+- Passkeys are bound to the name: if you change it later, old passkeys stop working. Users can create new ones with their user ID and recovery key.
 
 ## Troubleshooting
 
@@ -241,8 +244,8 @@ Ways to use it inside a LAN:
 | The setup code is "wrong" | Enter the code exactly as in the file (case and `-` do not matter). After repeated mistakes you have to wait a while |
 | "時間がたちすぎました" (too much time passed) | The passkey prompt stayed open for more than 5 minutes. Press the button again |
 | "先に今のパスキーで確かめてください" (confirm with your passkey first) | A re-check before a sensitive action. Complete the passkey prompt that appears |
-| A user lost every passkey | Use "パスキーをなくしたとき" on the sign-in screen with the user ID and recovery code |
-| The admin lost both passkeys and the recovery code | There is no way to recover. Deleting the `data` folder starts over and deletes every account |
+| A user lost every passkey | Use "パスキーをなくしたとき" on the sign-in screen with the user ID and recovery key |
+| The admin lost both passkeys and the recovery key | There is no way to recover. Deleting the `data` folder starts over and deletes every account |
 | Change the port (5200) | Locally, set the `PORT` environment variable; when published, change `--listen=127.0.0.1:<port>` (and the Cloudflare Tunnel service) |
 | Everyone got signed out | `secret.key` may have been deleted or replaced. Restore it from your backup |
 
@@ -253,7 +256,7 @@ Ways to use it inside a LAN:
 3. Start it and check that you can sign in.
 
 - Copy your own `app.py` and pages elsewhere before replacing, and put them back afterwards.
-- Versions that change the database schema describe the steps in their change notes.
+- Versions that add columns add them automatically on start (no log entries are removed; `store.migrate`).
 
 ## Technical specification
 
@@ -280,13 +283,13 @@ sequenceDiagram
   Note over S,D: Sign-out, signing out a device and suspension delete the row (revoked at once)
 ```
 
-#### How the recovery code is stored
+#### How the recovery key is stored
 
 ```mermaid
 flowchart TD
   subgraph device["Device (browser)"]
-    rc["Generate a 24-character recovery code (120 bits)"] --> auth["Verifier = HKDF-SHA256(code, salt = pkvault2, info = recovery/auth)"]
-    rc -.-> keep["The user writes it down or saves it in a password manager (never sent to the server)"]
+    rc["Generate a 24-character recovery key (120 bits)"] --> auth["Verifier = HKDF-SHA256(code, salt = pkvault2, info = recovery/auth)"]
+    rc -.-> keep["Shown once; saving it is up to the user (never sent to the server)"]
   end
   subgraph server["Server"]
     salt["Random per-user salt (16 bytes)"] --> hash["Stored = HMAC-SHA256(key derived from the server secret, salt : verifier)"]
@@ -314,7 +317,7 @@ flowchart TD
 | Contents | 32 random bytes (`secrets.token_hex(32)`, 64 hex characters). Created with permission 600 (the `data` folder with 700). Only one process can create it, even if several start at once (`O_EXCL`) |
 | Change detection | Only a check value derived from the key (`HMAC-SHA256(secret.key, "pkvault2-key-check")`) is stored in the database and compared on every start. If it differs, `secret:changed` is written to the auth log, and before setup the setup code is regenerated. The key itself is never stored in the database |
 | Uses | Cookie signing, and the base of per-purpose keys: `subkey(purpose) = HMAC-SHA256(secret.key, purpose name)` (purposes: `uid-lookup`, `uid-enc`, `recovery`, `pow`) |
-| If lost or replaced | Everyone is signed out and the old user IDs and recovery codes stop working (passkeys keep working). An unreadable user ID is replaced with a new one when the user opens the account dialog (or the admin opens the admin page); the unusable recovery code is cleared and the user is asked to create a new one. Back it up separately from the database |
+| If lost or replaced | Everyone is signed out and the old user IDs and recovery keys stop working (passkeys keep working). An unreadable user ID is replaced with a new one when the user opens the account dialog (or the admin opens the admin page); the unusable recovery key is cleared and the user is asked to create a new one. Back it up separately from the database |
 
 ### Passkeys (WebAuthn)
 
@@ -345,18 +348,18 @@ flowchart TD
 | Storage | For lookup: `HMAC-SHA256(subkey("uid-lookup"), user ID)` (deterministic, used to search). For display: AES-256-GCM (key `subkey("uid-enc")`, 12-byte nonce, AAD `"uid"`). The plain value is not stored |
 | UI | Masked in the account dialog until the eye button is pressed. Shown on the admin page |
 
-### Recovery code
+### Recovery key
 
 | Item | Details |
 |---|---|
 | Generation | **Generated in the browser**: 24 characters. Each of 24 bytes from `crypto.getRandomValues` is reduced modulo 32 to one of 32 symbols (256 is divisible by 32, so there is no bias) → **120 bits**. Shown as `XXXX-XXXX-XXXX-XXXX-XXXX-XXXX` |
-| Sent to the server | Never the code itself. Only a verifier computed in the browser: `HKDF-SHA256(input = the code (uppercase alphanumerics only), salt = "pkvault2", info = "recovery/auth", 32 bytes)` as 64 hex characters |
-| Stored on the server | `recovery_hash = HMAC-SHA256(subkey("recovery"), salt + ":" + verifier)`, plus a **random per-user salt** (16 bytes, renewed every time the code is replaced) and the creation time. Without the server secret, a leaked database cannot even be used to test guesses |
+| Sent to the server | Never the recovery key itself. Only a verifier computed in the browser: `HKDF-SHA256(input = the recovery key (uppercase alphanumerics only), salt = "pkvault2", info = "recovery/auth", 32 bytes)` as 64 hex characters |
+| Stored on the server | `recovery_hash = HMAC-SHA256(subkey("recovery"), salt + ":" + verifier)`, plus a **random per-user salt** (16 bytes, renewed every time the recovery key is replaced) and the creation time. Without the server secret, a leaked database cannot even be used to test guesses |
 | Check | Constant-time comparison. The same computation runs even when the user ID does not exist (so timing does not reveal whether it exists) |
 | Proof of work | Before recovery, the browser solves a puzzle: find a nonce such that `SHA-256(token + ":" + nonce)` starts with at least 16 zero bits (usually 1–2 s). The token is signed by the server (`HMAC-SHA256(subkey("pow"), …)`), valid for 10 minutes and single-use. With 50+ failures in the last hour it gets 3 bits harder, with 200+ it gets 5 bits harder |
 | Rate limits | Failures: 5 per network per 15 minutes and 20 per day; 5 per user ID per hour (that ID's recovery is then paused for an hour); over 500 per hour overall pauses recovery entirely (503) |
 | Recovery mode | On success, a separate 15-minute session (`scope='recovery'`) is issued. It can only enroll a new passkey (`/api/recovery/*`); it is not a normal sign-in |
-| After recovery | The new passkey comes with a verifier for a new recovery code (the old code stops working). All of the user's other sessions are deleted (other devices are signed out). A pending account deletion is cancelled |
+| After recovery | The new passkey comes with a verifier for a new recovery key (the old code stops working). All of the user's other sessions are deleted (other devices are signed out). A pending account deletion is cancelled |
 | Regenerating | From the account dialog. Requires a passkey check within the last 10 minutes |
 
 ### Sessions and cookies
@@ -374,7 +377,7 @@ Unlike a design that relies on a signed cookie alone, any single device's sessio
 | Limit 2: days since sign-in | Even with continuous use, a session ends 90 days after sign-in (`session_max_days`) |
 | Extension | Every use extends it. The last-used time is written at most once a minute, and the cookie is re-issued at that time (extending its expiry on the device). If the period is changed on another device, the cookie is adjusted the next time it is used |
 | Changing the period | Shortening is always allowed. **Extending requires a passkey check within the last 10 minutes** |
-| Recent check | Adding/removing passkeys, extending the period, regenerating the recovery code, signing out devices, deleting the account and admin actions require `auth_at` within 10 minutes (`reauth_seconds = 600`). Otherwise the API returns 403 `reauth`, and the page re-checks with a passkey and retries. Only the user's own passkeys are accepted for the check |
+| Recent check | Adding/removing passkeys, extending the period, regenerating the recovery key, signing out devices, deleting the account and admin actions require `auth_at` within 10 minutes (`reauth_seconds = 600`). Otherwise the API returns 403 `reauth`, and the page re-checks with a passkey and retries. Only the user's own passkeys are accepted for the check |
 | Sign-in | The old cookie is discarded and a new one is created (session-fixation defense); the old token's row is deleted too |
 | Revocation | Sign-out deletes that session. Deleting a passkey deletes sessions signed in with it. Signing out one device / all other devices deletes those sessions. Suspension, account deletion and recovery delete all of the user's sessions |
 | Cleanup | Sessions older than 90 days are deleted on start, hourly and at every sign-in |
@@ -394,10 +397,10 @@ Unlike a design that relies on a signed cookie alone, any single device's sessio
 | Item | Details |
 |---|---|
 | Events | `login`, `register`, `setup`, failures (`fail`, `fail:recover`, `fail:recover:id`), `recovery:start` / `done` / `regen`, `passkey:add` / `add:pending` / `delete`, `device:logout`, `logout-others`, `withdraw` / `withdraw:cancel`, `account:rename`, `admin:ban` / `unban` / `delete`, `uid:reassign` (an unreadable user ID was replaced), `secret:changed` (the server secret was replaced), `purge:<count>` |
-| Columns | Time, event, user number (when known), **client network** |
+| Columns | Time, event, user number (when known), **client network**, browser User-Agent (up to 200 characters) |
 | Client network | The full address for IPv4; the /64 prefix for IPv6 (the unit assigned to one subscriber). With `client_ip_header` set, that header's value is used. Per-user-ID failures store `uid:` plus the first 16 characters of the lookup hash instead of an IP |
 | Retention | **Up to 400 days.** Entries older than 400 days are deleted on start and hourly |
-| Purpose | Counting rate limits (failures, sign-ups) and keeping a record for later investigation. Not shown in the UI |
+| Purpose | Counting rate limits. The user's own "sign-in log" (`GET /api/account/log`: the user's events plus failed recovery attempts on their user ID, without the attempt's network or device; latest 100). The admin's "watch log" (`GET /api/admin/log`: latest 200 plus 24-hour failure counts; `uid:` values are hidden) |
 
 IP addresses can be personal data. If you publish a service, state in your privacy policy that they are recorded and kept for up to 400 days.
 
@@ -438,9 +441,11 @@ Protects against
 
 - Password leaks, reuse and phishing: there are no passwords, and passkeys are bound to the domain.
 - Leaking or guessing the setup code: only an HMAC keyed with the server secret is stored; the file and the endpoint disappear after setup; only one person can become admin even if two try at once.
-- Leaking the recovery code: the browser sends only a value derived from it, and the server stores a salted HMAC of that. A database leak does not reveal recovery codes.
-- Guessing recovery codes: proof of work (1–2 s in the browser), rate limits per network, per user ID and overall; the code has 120 bits.
-- Abusing recovery: recovery mode lasts 15 minutes and only allows enrolling a new passkey; afterwards the recovery code is replaced and all other devices are signed out.
+- Leaking the recovery key: the browser sends only a value derived from it, and the server stores a salted HMAC of that. A database leak does not reveal recovery keys.
+- Guessing recovery keys: proof of work (1–2 s in the browser), rate limits per network, per user ID and overall; the key has 120 bits.
+- Abusing recovery: recovery mode lasts 15 minutes and only allows enrolling a new passkey; afterwards the recovery key is replaced and all other devices are signed out.
+- Recovery-key scams: the UI states that the operator never asks for the recovery key and that it is typed only on the recovery page. The admin has no way to add someone's passkey or regenerate their recovery key.
+- Noticing attacks: failed recovery attempts on a user ID appear in that user's sign-in log; the admin sees recoveries, failures and 24-hour counts.
 - Impersonating another account: re-authentication accepts only the user's own passkeys; passkey and device operations affect only the user's own items.
 - Stolen cookies and lost phones: the cookie holds only a random token checked on the server; sessions expire after the chosen period; any device can be signed out from the device list (after a passkey check).
 - Replayed or cross-site responses: challenges are single-use; origin and RP ID are verified.
@@ -450,8 +455,9 @@ Protects against
 Does not protect against
 
 - Anyone who can read the server's files: they can become the first admin. Register right after starting it.
-- Someone who knows both the user ID and the recovery code: they can enroll a passkey (regenerate the code if you suspect this).
-- Losing both every passkey and the recovery code: the account cannot be recovered. The admin can delete it but cannot add a passkey to it.
+- Someone who knows both the user ID and the recovery key: they can enroll a passkey (if the log shows this, regenerate the recovery key and remove unknown passkeys).
+- Recovery does not remove the old passkeys automatically (a lost device may turn up). If one may have been stolen, remove it in the account dialog.
+- Losing both every passkey and the recovery key: the account cannot be recovered. The admin can delete it but cannot add a passkey to it.
 - A compromised server, or tampering with the scripts it serves (see "Protecting the server" for prevention and what to do).
 - A compromised device (someone who can unlock it, malware) or a compromised account at the passkey provider.
 - Encryption of your app's data (E2EE): V2 has none. Data your app stores can be read by anyone who can read the server's database (the operator, or whoever obtains a leaked database). If you keep data that must stay private, use V1 or add your own encryption.

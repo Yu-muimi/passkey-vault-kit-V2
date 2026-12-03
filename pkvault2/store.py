@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS users(
   name TEXT NOT NULL,                   -- ユーザー名（自由。重なってよい）
   uid_hash TEXT UNIQUE,                 -- ユーザーID（英数字12文字・重ならない）の照合用 HMAC
   uid_enc TEXT,                         -- ユーザーID（表示用。サーバー秘密鍵で暗号化）
-  recovery_hash TEXT,                   -- 復旧コードの確認用の値の HMAC（復旧コードそのものはサーバーに届かない）
+  recovery_hash TEXT,                   -- 復旧キーの確認用の値の HMAC（復旧キーそのものはサーバーに届かない）
   recovery_salt TEXT,
   recovery_created TEXT,
   session_days INTEGER NOT NULL DEFAULT 1,   -- ログインを保つ期間（0＝毎回・1・7・30）
@@ -70,9 +70,11 @@ CREATE TABLE IF NOT EXISTS auth_log(
   at INTEGER NOT NULL,
   event TEXT NOT NULL,
   user_id INTEGER,
-  net TEXT NOT NULL DEFAULT ''
+  net TEXT NOT NULL DEFAULT '',
+  ua TEXT NOT NULL DEFAULT ''           -- ブラウザーの名乗り（200文字まで。本人の記録に端末の名前を出すため）
 );
 CREATE INDEX IF NOT EXISTS auth_log_event ON auth_log(event, at);
+CREATE INDEX IF NOT EXISTS auth_log_user ON auth_log(user_id, at);
 """
 
 
@@ -140,10 +142,18 @@ def remove_setup_file(data_dir):
         pass
 
 
+def migrate(conn):
+    """前の版の DB に、あとから足した欄を足す（足すだけ。消したり変えたりはしない）"""
+    have = {r[1] for r in conn.execute("PRAGMA table_info(auth_log)")}
+    if have and "ua" not in have:
+        conn.execute("ALTER TABLE auth_log ADD COLUMN ua TEXT NOT NULL DEFAULT ''")
+
+
 def init_db(path: Path, data_dir: Path, secret: str, session_days: int = 90):
     """起動時：表を作る。管理者がまだいなければ初期設定コードを作り、data/setup-code.txt に書く"""
     conn = connect(path)
     try:
+        migrate(conn)
         conn.executescript(SCHEMA)
         conn.execute("PRAGMA journal_mode=WAL")
         setup_file = Path(data_dir) / SETUP_FILE
