@@ -55,9 +55,13 @@ Real screens (captured at phone width), connected in the order they are used. Al
 
 Pages after signing in:
 
-| Account | Account (devices, sign-in log) | Admin page (admin only) |
-|:---:|:---:|:---:|
-| <img src="docs/images/account.png" width="240" alt="Account dialog: user name, masked user ID, how long to stay signed in, passkeys"> | <img src="docs/images/account-devices.png" width="240" alt="Lower part of the account dialog: signed-in devices, the sign-in log (failed recovery shown in red), recovery key"> | <img src="docs/images/admin.png" width="240" alt="Admin page: list of users, site-wide log"> |
+| Account | Account (devices, sign-in log) |
+|:---:|:---:|
+| <img src="docs/images/account.png" width="240" alt="Account dialog: user name, masked user ID, how long to stay signed in, passkeys"> | <img src="docs/images/account-devices.png" width="240" alt="Lower part of the account dialog: signed-in devices, the sign-in log (failed recovery shown in red), recovery key"> |
+
+| Admin page (admin only) | Admin page (after tapping a user) |
+|:---:|:---:|
+| <img src="docs/images/admin.png" width="240" alt="Admin page: list of users (with a filter for suspended users), site-wide log"> | <img src="docs/images/admin-user.png" width="240" alt="After tapping a user on the admin page: their details, suspend and delete, sign-in log"> |
 
 The user IDs, recovery keys and setup code in the images are throwaway values from a test server.
 
