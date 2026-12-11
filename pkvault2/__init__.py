@@ -89,7 +89,8 @@ class PasskeyKit:
         if c.session_default not in c.session_choices:
             raise ValueError("session_default は session_choices の中から選んでください")
         app.session_interface = KitSession()
-        app.config.setdefault("MAX_CONTENT_LENGTH", 1024 * 1024)
+        if not app.config.get("MAX_CONTENT_LENGTH"):   # Flask は初めから None を入れているので、setdefault では効かない
+            app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
         app.json.ensure_ascii = False
         app.extensions[auth.EXT] = self
         app.teardown_appcontext(auth.close_db)

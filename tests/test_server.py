@@ -626,6 +626,17 @@ make_app(PD)
 check(sqlite3.connect(os.path.join(PD, "pkvault2.db")).execute("SELECT COUNT(*) FROM auth_log WHERE event='secret:changed'").fetchone()[0] == 1,
       "鍵が同じなら、起動し直しても入れ替わりとは記録しない")
 
+# 送信の大きさの上限（既定 1MB、アプリが決めた値はそのまま）
+big = b"{" + b" " * (2 * 1024 * 1024) + b"}"
+appm = make_app(os.path.join(TMP, "maxlen"))
+check(appm.config["MAX_CONTENT_LENGTH"] == 1024 * 1024, "送信の上限は既定で 1MB")
+check(appm.test_client().post("/api/auth/setup/options", data=big, content_type="application/json").status_code == 413,
+      "1MB を超える送信は 413 で断る")
+appm2 = Flask(__name__)
+appm2.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+PasskeyKit(appm2, Config(app_name="試験", data_dir=os.path.join(TMP, "maxlen2")))
+check(appm2.config["MAX_CONTENT_LENGTH"] == 5 * 1024 * 1024, "アプリが先に決めた上限は書き換えない")
+
 # 新規登録を閉じる
 appc = make_app(os.path.join(TMP, "closed"), open_registration=False)
 cc = appc.test_client()
